@@ -49,6 +49,10 @@ src/
     Lumen.Backoffice/             Backoffice MVC (Controllers, Views, ViewComponents)
   Lumen.Authorization.Backoffice/ RCL montável: Area `Lumen`, controllers in-process, ViewComponents, CSS próprio; `AddLumenBackoffice()` + `MapLumenBackoffice("/lumen")`
   Lumen.Api/                      Host da API REST (Controllers, Program.cs, DI root)
+  Lumen.Identity/                 PUBLICADO (NuGet): lib genérica de identidade — domínio User/tokens, JWT, BCrypt, e-mail; entry-point AddLumenIdentityCore()
+  Lumen.Identity.AspNetCore/      PUBLICADO (NuGet): endpoints minimal-API + AddLumenIdentity() (umbrella + JWT Bearer)
+  Lumen.Identity.Migrations/      PUBLICADO (NuGet): migrations do schema identity.* (SQL Server)
+  Lumen.Identity.Migrations.PostgreSQL/ PUBLICADO (NuGet): migrations do schema identity.* (PostgreSQL, snake_case)
 tests/
   Lumen.UnitTests/                Testes legados não migrados (ViewComponents, helpers, queries de auditoria)
   Lumen.Modules.Identity.Tests/   Handler + validator tests do módulo Identity (xUnit + NSubstitute + FluentAssertions)
@@ -59,6 +63,10 @@ tests/
 ```
 
 > `tests/Lumen.IntegrationTests` foi removida temporariamente da solução — exige reescrita para usar `IdentityDbContext` em vez do legado `LumenDbContext`.
+
+> **Publicado vs interno (LEIA ANTES DE REFATORAR):** o que é empacotado no NuGet tem `<IsPackable>true</IsPackable>` + `<PackageId>` no `.csproj` e **superfície pública imutável (SemVer)** — há clientes externos em produção. Pacotes publicados hoje: família `Lumen.Identity` (**1.0.1**), família `Lumen.Authorization` (**3.0.1**), `Lumen.Modularity` (**1.0.0**). Todo o resto (`Lumen.Modules.*`, `SharedKernel`, `Api`, `Backoffice`, `Jobs`, `Infrastructure`) é `IsPackable=false` = **interno, livre para refatorar**. Antes de mudar qualquer arquivo, confira o `IsPackable` do `.csproj` que o contém: em projeto publicado só mude o interno (corpo de método, `private`, constante) — nunca assinatura pública, membro `public` ou schema sem bump de versão.
+
+> **Duplicação identidade (dívida técnica conhecida):** `Lumen.Identity` (lib publicada, genérica) e `src/Modules/Identity/Lumen.Modules.Identity` (módulo interno do monolito) são **cópias independentes do mesmo domínio** — o módulo **não referencia** a lib. Os hosts internos (`Lumen.Api`, `Lumen.Backoffice`, `Lumen.Jobs`) rodam o **módulo**; os 6k+ clientes externos consomem a **lib**. O core da lib (`AddLumenIdentityCore`) é um superset estrito do módulo (`IdentityModule.RegisterServices`), diferindo só por namespace, suporte a PostgreSQL e composição via `IModule`. Consolidar (módulo passar a consumir a lib) é um épico à parte com estratégia de migration — até lá, correções de domínio podem precisar ser feitas nos dois lados.
 
 > **Autorização como biblioteca genérica plugável ([ADR-0004](docs/adr/0004-authorization-as-library.md), [ADR-0007](docs/adr/0007-authz-3.0-generic-library.md)):** A família `Lumen.Authorization*` é uma biblioteca genérica de autorização para qualquer app ASP.NET Core. Versão atual: **3.0.0**. Ver SPEC-0001 para o contrato completo.
 >
