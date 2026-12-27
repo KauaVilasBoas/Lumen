@@ -11,7 +11,7 @@ public sealed class LumenMcpOptions
     public bool IncludeArgumentsInAudit { get; set; }
 
     public IList<string> ScopeClaimTypes { get; } =
-        [McpConstants.ScopeClaimType, McpConstants.ShortScopeClaimType];
+        [McpConstants.ScopeClaimType, McpConstants.ShortScopeClaimType, McpConstants.MappedScopeClaimType];
 
     public bool RequireAuthorizationOnAllPrimitives { get; set; }
 }

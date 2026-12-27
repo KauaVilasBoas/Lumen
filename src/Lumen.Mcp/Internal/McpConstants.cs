@@ -10,7 +10,10 @@ internal static class McpConstants
 
     public const string ScopeClaimType = "scope";
     public const string ShortScopeClaimType = "scp";
+    public const string MappedScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
     public const char ScopeSeparator = ' ';
+    public const string ScopeMustBeSingleError =
+        "A scope must be a single token without spaces. Declare one [RequireScope] per scope.";
 
     public const string ClientIdClaimType = "client_id";
     public const string AuthorizedPartyClaimType = "azp";

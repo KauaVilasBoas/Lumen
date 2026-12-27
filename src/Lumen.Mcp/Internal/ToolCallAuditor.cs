@@ -9,6 +9,7 @@ using Lumen.Modularity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -25,23 +26,24 @@ internal static class ToolCallAuditor
         context.Items[McpConstants.AuthorizedItemKey] = true;
 
         var startedAt = Stopwatch.GetTimestamp();
+        CallToolResult result;
 
         try
         {
-            var result = await next(context, cancellationToken);
-            var outcome = result.IsError == true ? McpToolCallOutcome.Failed : McpToolCallOutcome.Allowed;
-
-            await PublishAsync(context, context.JsonRpcRequest, outcome, startedAt, includeArguments, cancellationToken);
-
-            return result;
+            result = await next(context, cancellationToken);
         }
         catch
         {
-            await PublishAsync(
-                context, context.JsonRpcRequest, McpToolCallOutcome.Failed, startedAt, includeArguments, cancellationToken);
+            await PublishAsync(context, context.JsonRpcRequest, McpToolCallOutcome.Failed, startedAt, includeArguments);
 
             throw;
         }
+
+        var outcome = result.IsError == true ? McpToolCallOutcome.Failed : McpToolCallOutcome.Allowed;
+
+        await PublishAsync(context, context.JsonRpcRequest, outcome, startedAt, includeArguments);
+
+        return result;
     }
 
     public static async Task AuditDeniedCallAsync(
@@ -62,53 +64,62 @@ internal static class ToolCallAuditor
         {
             await next(context, cancellationToken);
         }
-        finally
+        catch (McpProtocolException exception) when (IsAccessDenial(context, exception))
         {
-            if (!context.Items.ContainsKey(McpConstants.AuthorizedItemKey))
-            {
-                await PublishAsync(
-                    context, request, McpToolCallOutcome.Denied, startedAt, includeArguments, cancellationToken);
-            }
+            await PublishAsync(context, request, McpToolCallOutcome.Denied, startedAt, includeArguments);
+
+            throw;
         }
     }
+
+    private static bool IsAccessDenial(MessageContext context, McpProtocolException exception)
+        => exception.ErrorCode == McpErrorCode.InvalidRequest
+            && !context.Items.ContainsKey(McpConstants.AuthorizedItemKey);
 
     private static async Task PublishAsync(
         MessageContext context,
         JsonRpcRequest request,
         McpToolCallOutcome outcome,
         long startedAt,
-        bool includeArguments,
-        CancellationToken cancellationToken)
+        bool includeArguments)
     {
         var services = context.Services;
-        var eventBus = services?.GetService<IEventBus>();
-
-        if (services is null || eventBus is null)
-            return;
-
-        var arguments = SerializeArguments(request.Params?[McpConstants.ArgumentsProperty]);
-
-        var audited = new McpToolCallAuditedEvent(
-            ToolName: request.Params?[McpConstants.NameProperty]?.GetValue<string>() ?? string.Empty,
-            Outcome: outcome,
-            Subject: FindSubject(context.User, services),
-            ClientId: FindClientId(context.User),
-            ScopeId: services.GetService<ITenantScopeAccessor>()?.GetCurrentScopeId(),
-            Duration: Stopwatch.GetElapsedTime(startedAt),
-            ArgumentsHash: arguments is null ? null : Hash(arguments),
-            Arguments: includeArguments ? arguments : null);
+        var parameters = request.Params as JsonObject;
+        var toolName = ReadToolName(parameters);
 
         try
         {
-            await eventBus.PublishAsync(audited, cancellationToken);
+            var eventBus = services?.GetService<IEventBus>();
+
+            if (services is null || eventBus is null)
+                return;
+
+            var arguments = SerializeArguments(parameters?[McpConstants.ArgumentsProperty]);
+
+            var audited = new McpToolCallAuditedEvent(
+                ToolName: toolName,
+                Outcome: outcome,
+                Subject: FindSubject(context.User, services),
+                ClientId: FindClientId(context.User),
+                ScopeId: services.GetService<ITenantScopeAccessor>()?.GetCurrentScopeId(),
+                Duration: Stopwatch.GetElapsedTime(startedAt),
+                ArgumentsHash: arguments is null ? null : Hash(arguments),
+                Arguments: includeArguments ? arguments : null);
+
+            await eventBus.PublishAsync(audited, CancellationToken.None);
         }
         catch (Exception exception)
         {
-            services.GetService<ILoggerFactory>()
+            services?.GetService<ILoggerFactory>()
                 ?.CreateLogger(typeof(ToolCallAuditor))
-                .LogWarning(exception, McpConstants.AuditPublishFailedLog, audited.ToolName);
+                .LogWarning(exception, McpConstants.AuditPublishFailedLog, toolName);
         }
     }
+
+    private static string ReadToolName(JsonObject? parameters)
+        => parameters?[McpConstants.NameProperty] is JsonValue value && value.TryGetValue<string>(out var name)
+            ? name
+            : string.Empty;
 
     private static string? FindSubject(ClaimsPrincipal? user, IServiceProvider services)
     {

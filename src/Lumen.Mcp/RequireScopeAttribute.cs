@@ -11,6 +11,10 @@ public sealed class RequireScopeAttribute : Attribute, IAuthorizationRequirement
     public RequireScopeAttribute(string scope)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scope);
+
+        if (scope.Contains(McpConstants.ScopeSeparator))
+            throw new ArgumentException(McpConstants.ScopeMustBeSingleError, nameof(scope));
+
         Scope = scope;
     }
 
