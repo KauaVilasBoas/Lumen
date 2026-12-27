@@ -1,0 +1,34 @@
+# Lumen.Mcp
+
+Autorização por permissão para servidores MCP em ASP.NET Core. **Publicado** (pré-release `0.x`), linha de versão própria: `LumenMcpVersion`, tag `mcp-v*`, workflow `publish-mcp.yml`. Spec em `specs/001-lumen-mcp/`.
+
+## O que o pacote faz
+
+- `AddLumenMcp()` liga os filtros de autorização do SDK, a convenção de codes, a auditoria, o handler de escopo e a validação fail-closed.
+- `[RequirePermission]` sem code vira `<Prefixo>.Tools|Prompts|Resources.<nome>`.
+- `[RequireScope]` exige escopo OAuth; junto de `[RequirePermission]`, exige os dois.
+- Cada `tools/call` publica `McpToolCallAuditedEvent` no `IEventBus`.
+
+## Como funciona por dentro (leia antes de mexer)
+
+- **O handler de autorização não sabe qual item avalia numa listagem**: o SDK passa o mesmo contexto para todos. Por isso a convenção é resolvida na configuração (`ConventionPermissionSetup` troca a primitiva por um wrapper com o code já explícito), não no handler.
+- **A negação de `tools/call` acontece antes dos `CallToolFilters`**: o SDK a faz num pipeline anterior. Por isso a auditoria tem duas metades: `AuditAuthorizedCallAsync` (filtro de tool, só roda se autorizado) e `AuditDeniedCallAsync` (filtro de mensagem de entrada, que reporta `Denied` quando a outra metade não rodou). As duas conversam por `context.Items`.
+- **Sem API experimental do SDK** (`MCPEXP*`). Se um recurso exigir, registre a justificativa em `research.md` antes.
+
+## Regras
+
+- Princípios da lib de autorização valem aqui: não semeia permissão, primitiva sem atributo segue aberta, fail-closed é opt-in.
+- Não depende de `Lumen.Modules.*` nem de `Lumen.SharedKernel` (teste de arquitetura 13). Literais ficam em `Internal/McpConstants.cs`.
+- Superfície pública é só o que está em `specs/001-lumen-mcp/contracts/public-api.md`. Tipo novo nasce `internal`.
+- O evento de auditoria nunca carrega argumento bruto sem `IncludeArgumentsInAudit`.
+- Falha ao publicar auditoria é logada e engolida: não pode mudar a decisão de acesso nem o resultado da tool.
+- `ModelContextProtocol.AspNetCore` está em 2.4.1, a última versão com `net8.0`. Subir de versão exige rodar a suíte inteira: o comportamento depende da ordem interna de filtros do SDK.
+
+## Testes
+
+```bash
+dotnet test tests/Lumen.Mcp.Tests                                 # tudo (Database exige Docker)
+dotnet test tests/Lumen.Mcp.Tests --filter "Category!=Database"   # sem Docker
+```
+
+Os testes sobem um servidor MCP real em memória (`Support/McpTestHost`) e falam com ele pelo cliente do SDK. Não teste filtro isolado com mock: o que importa é a ordem real do pipeline.
