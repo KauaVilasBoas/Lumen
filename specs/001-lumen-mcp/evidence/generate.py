@@ -3,7 +3,7 @@
 Usage, from the repository root:
 
     E=artifacts/evidence
-    dotnet test tests/Lumen.Mcp.Tests --results-directory $E/trx \
+    dotnet test tests/Lumen.Mcp.Tests -f net10.0 --results-directory $E/trx \
         --logger "trx;LogFileName=mcp.trx" --logger "console;verbosity=normal" > $E/mcp-console.txt
     dotnet test tests/Lumen.ArchitectureTests --results-directory $E/trx \
         --logger "trx;LogFileName=architecture.trx" --logger "console;verbosity=normal" > $E/architecture-console.txt
@@ -218,7 +218,7 @@ def evidence(tests, mcp, arch, mcp_console, arch_console, pack_lines):
             command = "dotnet test tests/Lumen.ArchitectureTests --logger \"console;verbosity=normal\""
         else:
             full_name, results, console = MCP + test, mcp, mcp_console
-            command = "dotnet test tests/Lumen.Mcp.Tests --logger \"console;verbosity=normal\""
+            command = "dotnet test tests/Lumen.Mcp.Tests -f net10.0 --logger \"console;verbosity=normal\""
 
         found = matching(results, full_name)
         if not found:
@@ -271,7 +271,7 @@ def main():
   <div class="kpis">
     <div class="kpi"><b>{criteria}/{criteria}</b>critérios de aceite aprovados</div>
     <div class="kpi"><b>{len(RULES)}/{len(RULES)}</b>regras de negócio evidenciadas</div>
-    <div class="kpi"><b>{len(mcp)}</b>testes do Lumen.Mcp</div>
+    <div class="kpi"><b>{len(mcp)} × 2</b>testes do Lumen.Mcp (net8.0 e net10.0)</div>
     <div class="kpi"><b>{total_solution}</b>testes da solution</div>
   </div>
   <table class="meta">
@@ -281,7 +281,7 @@ def main():
     <tr><td>Gerado em</td><td>{datetime.now().strftime('%Y-%m-%d %H:%M')}</td></tr>
     <tr><td>SDK .NET</td><td>{html.escape(run('dotnet', '--version'))} (projetos em net8.0)</td></tr>
     <tr><td>Docker</td><td>{html.escape(run('docker', 'version', '--format', '{{.Server.Version}}'))} (Testcontainers: SQL Server e PostgreSQL)</td></tr>
-    <tr><td>SDK MCP</td><td>ModelContextProtocol.AspNetCore 2.4.1</td></tr>
+    <tr><td>Alvo das evidências de CA e RN</td><td>net10.0, ModelContextProtocol.AspNetCore 2.5.0, EF Core 10 (perfil do consumidor Normetry). O alvo net8.0 (SDK MCP 2.4.1, EF Core 8) roda a mesma suíte: ver seções 1 e 5</td></tr>
   </table>
   <p class="muted">CA = critério de aceite (cenários de spec.md). RN = regra de negócio (requisitos funcionais FR-001 a FR-015 de spec.md).
   Cada bloco escuro mostra o comando executado e as linhas da saída real dele que correspondem ao item, lidas dos arquivos de resultado desta execução. São trechos de texto da saída, não capturas de tela do sistema operacional.
@@ -307,12 +307,17 @@ def main():
         parts.append(f"<tr><td>{html.escape(name.replace(MCP, ''))}</td><td>{outcome}</td><td>{duration[:12]}</td></tr>")
     parts.append("</table>")
 
-    parts.append("""<h2>5. Fora do escopo desta entrega</h2>
+    compat = [line for line in console_lines(source / "compat.txt") if line.strip()]
+    parts.append("<h2>5. Compatibilidade net8.0 e net10.0</h2><p>O pacote tem os dois alvos. No alvo net10.0 os testes "
+                 "carregam EF Core 10, com os assemblies net8.0 de Lumen.Authorization. O último bloco é um projeto consumidor "
+                 "net10.0 que restaura o <code>.nupkg</code> gerado e os pacotes Lumen.Authorization 3.0.0 do nuget.org.</p>")
+    parts.append(terminal("ver comandos em specs/001-lumen-mcp/research.md (R9)", compat))
+
+    parts.append("""<h2>6. Fora do escopo desta entrega</h2>
 <table class="grid"><tr><th>Item</th><th>Situação</th></tr>
 <tr><td>Resposta HTTP 403 insufficient_scope com WWW-Authenticate</td><td>Não implementado. Escopo ausente resulta em chamada recusada (CA-US3-1)</td></tr>
 <tr><td>Identificador de usuário que não é Guid (tokens client_credentials de agente)</td><td>Não suportado: limite do Lumen.Authorization 3.x</td></tr>
 <tr><td>Transporte STDIO e modo com sessão (stateful)</td><td>Não testado. Os testes usam transporte HTTP stateless</td></tr>
-<tr><td>ModelContextProtocol.AspNetCore 2.5.0 (.NET 10)</td><td>Não testado. Pacote compilado e testado contra 2.4.1</td></tr>
 <tr><td>Publicação no nuget.org</td><td>Não feita. Só o dotnet pack local foi validado</td></tr>
 </table></body></html>""")
 

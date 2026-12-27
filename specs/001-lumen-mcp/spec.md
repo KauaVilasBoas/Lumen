@@ -150,6 +150,7 @@ Como mantenedor do Lumen, quero a prova de que o fluxo completo funciona com o s
 ## Assumptions
 
 - O servidor usa o transporte HTTP do SDK oficial de MCP em ASP.NET Core e a autenticação é configurada pelo consumidor.
+- O pacote atende hosts .NET 8 e .NET 10. O primeiro consumidor (Normetry) é .NET 10 com EF Core 10.
 - O servidor é apenas resource server OAuth; emitir tokens e hospedar authorization server estão fora de escopo.
 - O sujeito é um usuário com identificador `Guid`, limite atual do núcleo. Suporte a identificador não-`Guid` (agentes com `client_credentials`) é item B5 de `docs/ideias-evolucao.md` e fica fora desta feature.
 - O registro de auditoria é entregue como integration event; persistir é decisão do consumidor.

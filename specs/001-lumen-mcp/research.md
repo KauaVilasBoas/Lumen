@@ -4,9 +4,9 @@ Fontes: código-fonte do SDK `modelcontextprotocol/csharp-sdk` na tag `v2.4.1`, 
 
 ## R1. Versão e TFM do SDK MCP
 
-- **Decision**: `ModelContextProtocol.AspNetCore` **2.4.1**, projeto em `net8.0`.
-- **Rationale**: a 2.5.0 (mais recente) só tem `net10.0` e `net11.0`. A 2.4.1 é a última com `net8.0`, que é o TFM de toda a solution (`Directory.Build.props`). Consumidor em .NET 10 pode subir o SDK por conta própria.
-- **Alternatives considered**: multi-target `net8.0;net10.0` com duas versões do SDK (dobra a matriz de teste e o CI só instala o SDK 8); só `net10.0` (exclui a base instalada da família, toda em .NET 8).
+- **Decision (revista, ver R9)**: multi-target `net8.0;net10.0`. `net8.0` usa `ModelContextProtocol.AspNetCore` **2.4.1**; `net10.0` usa **2.5.0**.
+- **Rationale**: a 2.5.0 só tem `net10.0` e `net11.0`; a 2.4.1 é a última com `net8.0`. O primeiro consumidor (Normetry) é `net10.0`, e a família Lumen instalada é `net8.0`.
+- **Decisão original, descartada**: só `net8.0` com 2.4.1. Entregava um pacote nunca compilado nem testado contra o SDK que o Normetry vai usar.
 
 ## R2. Como o SDK autoriza
 
@@ -53,6 +53,17 @@ Fontes: código-fonte do SDK `modelcontextprotocol/csharp-sdk` na tag `v2.4.1`, 
 - **Rationale**: o SDK MCP teve duas majors em 2026; linha própria em `0.x` permite acompanhar quebras sem gastar MAJOR da família Authorization.
 - **Pendência operacional**: criar a política de Trusted Publishing para `publish-mcp.yml` no nuget.org antes da primeira tag.
 
+## R9. Compatibilidade com o consumidor .NET 10 (Normetry)
+
+Levantado em `C:/Projetos/Normetry`: `net10.0`, EF Core 10.0.15, `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, JWT Bearer com Keycloak (o `sub` é UUID, portanto `Guid`).
+
+- **Decision**: `Lumen.Mcp` e `Lumen.Mcp.Tests` em `net8.0;net10.0`. Versões por alvo em `Directory.Packages.props`, condicionadas a `$(TargetFramework)`. No alvo `net10.0` o projeto de testes referencia os providers EF Core 10, para rodar os assemblies `net8.0` de `Lumen.Authorization` sobre EF Core 10, como acontecerá no Normetry.
+- **Resultado**: 54/54 testes em cada alvo, incluindo SQL Server e PostgreSQL reais com EF Core 10. Versões carregadas conferidas nos binários: `net8.0` = EF Core 8.0.15 + SDK MCP 2.4.1; `net10.0` = EF Core 10.0.15 + SDK MCP 2.5.0.
+- **Consumidor de pacote**: projeto `net10.0` descartável referenciando `Lumen.Mcp` 0.1.0-preview.1 de um feed local e o resto do nuget.org (`Lumen.Authorization*` 3.0.0, `Lumen.Modularity` 1.0.0) compila com 0 avisos. Só build; a execução é coberta pelos testes acima.
+- **Auditoria NuGet**: projetos `net10.0` auditam dependências transitivas. Isso expôs `System.Text.Json` 10.0.13 (trazido pelo SDK MCP 2.4.1 em `net8.0`), corrigido com referência direta à 10.0.16, e `SSH.NET` via Testcontainers 4.4.0, corrigido subindo para 4.17.0.
+- **Aviso para o consumidor**: `Lumen.Authorization` 3.0.0 traz `Microsoft.Data.SqlClient` 5.1.6, que puxa `Microsoft.Bcl.Cryptography` 10.0.2 (advisory GHSA-jhxf-6qff-p2jg). Com `TreatWarningsAsErrors` o consumidor precisa referenciar `Microsoft.Bcl.Cryptography` 10.0.16. Corrigir na origem exige release da família Authorization.
+- **CI**: `ci.yml` e `publish-mcp.yml` passam a instalar os SDKs 8 e 10.
+
 ## Resultado da implementação
 
 - **R4 (auditoria da negação)**: um filtro em `CallToolFilters` **não** vê a chamada negada; o teste `DeniedCall_PublishesDeniedEventAndToolDoesNotExecute` falhou com essa abordagem. O SDK nega em `CallToolWithAlternateFilters`, que envolve o pipeline comum. Solução adotada, só com API estável: o filtro de tool marca `context.Items` e audita as chamadas autorizadas; um filtro de mensagem de entrada (`Filters.Message.IncomingFilters`) envolve tudo e publica `Denied` quando a marca não existe. `MessageContext.Items` e `RequestContext.Items` são o mesmo dicionário. Nenhuma API `MCPEXP*` é usada.
@@ -61,5 +72,5 @@ Fontes: código-fonte do SDK `modelcontextprotocol/csharp-sdk` na tag `v2.4.1`, 
 - **Herança e classe**: método herdado de classe base e atributo na classe da tool continuam protegidos no SDK 2.4.1 (casos `inherited_tool` e `class_protected_tool` da matriz).
 - **US5**: SQL Server e PostgreSQL passam com o serviço real de permissões, incluindo concessão em runtime (`SetProfilePermissionsCommand`) refletida na listagem seguinte, e a tabela de permissões vazia após a subida do host.
 - **Compatibilidade**: `Lumen.Authorization*` publicado na 3.0.0 tem a mesma API usada aqui; não há diferença de código entre a tag `authorization-v3.0.0` e a `main` nesses projetos.
-- **Verificação final (2026-12-27)**: `dotnet build Lumen.sln` com 0 avisos e 0 erros; `dotnet test Lumen.sln --filter "Category!=ExternalApi"` com 435 testes aprovados, 54 deles em `Lumen.Mcp.Tests`; `dotnet pack src/Lumen.Mcp` gera `Lumen.Mcp.0.1.0-preview.1.nupkg`.
+- **Verificação final (2026-12-27)**: `dotnet build Lumen.sln` com 0 avisos e 0 erros; `dotnet test Lumen.sln --filter "Category!=ExternalApi"` com 489 testes aprovados, sendo 54 de `Lumen.Mcp.Tests` em cada alvo (`net8.0` e `net10.0`); `dotnet pack src/Lumen.Mcp` gera `Lumen.Mcp.0.1.0-preview.1.nupkg`.
 - **Incidente de ferramenta**: o script `update-agent-context` do Spec Kit substituiu o `CLAUDE.md` da raiz inteiro pelo bloco gerenciado. O arquivo foi restaurado e os hooks `after_specify`/`after_plan` desligados em `.specify/extensions.yml`.

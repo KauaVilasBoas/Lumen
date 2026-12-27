@@ -94,3 +94,11 @@
 ## Implementation Strategy
 
 MVP = Phases 1 a 4 (US1 + US2). Cada story fecha com a suíte dela verde antes da seguinte.
+
+## Phase 9: Compatibilidade com o consumidor .NET 10
+
+- [x] T025 Multi-target `net8.0;net10.0` em `src/Lumen.Mcp` e `tests/Lumen.Mcp.Tests`; versões por alvo em `Directory.Packages.props`
+- [x] T026 Alvo `net10.0` dos testes com providers EF Core 10 (SQL Server e PostgreSQL)
+- [x] T027 Corrigir dependências transitivas vulneráveis apontadas pela auditoria (`System.Text.Json`, Testcontainers)
+- [x] T028 SDK .NET 10 em `ci.yml` e `publish-mcp.yml`
+- [x] T029 Build de um consumidor `net10.0` contra o `.nupkg`; registrar em `research.md` (R9)

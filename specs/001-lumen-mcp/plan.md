@@ -10,15 +10,15 @@ Pacote novo `Lumen.Mcp`: um ponto de registro (`AddLumenMcp`) sobre o `IMcpServe
 
 ## Technical Context
 
-**Language/Version**: C# (`LangVersion=latest`), .NET 8 (`net8.0`)
+**Language/Version**: C# (`LangVersion=latest`), `net8.0` e `net10.0`
 
-**Primary Dependencies**: `ModelContextProtocol.AspNetCore` 2.4.1; `Lumen.Authorization.AspNetCore`, `Lumen.Authorization.Contracts`, `Lumen.Modularity` (referências de projeto)
+**Primary Dependencies**: `ModelContextProtocol.AspNetCore` 2.4.1 (`net8.0`) e 2.5.0 (`net10.0`); `Lumen.Authorization.AspNetCore`, `Lumen.Authorization.Contracts`, `Lumen.Modularity` (referências de projeto)
 
 **Storage**: N/A no pacote. Lê permissões pelo `IUserPermissionService` do núcleo (SQL Server ou PostgreSQL)
 
 **Testing**: xUnit, NSubstitute, FluentAssertions; servidor em memória com `Microsoft.AspNetCore.TestHost` e cliente MCP do SDK; Testcontainers (SQL Server, PostgreSQL) na US5
 
-**Target Platform**: servidores ASP.NET Core 8 com transporte HTTP do MCP
+**Target Platform**: servidores ASP.NET Core 8 e 10 com transporte HTTP do MCP
 
 **Project Type**: library (pacote NuGet)
 
