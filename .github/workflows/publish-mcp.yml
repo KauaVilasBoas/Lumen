@@ -24,10 +24,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET 8
+      - name: Setup .NET 8 and 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       # Em push de tag a versão vem do nome da tag (mcp-v0.1.0 -> 0.1.0);
       # em execução manual vem do input.
