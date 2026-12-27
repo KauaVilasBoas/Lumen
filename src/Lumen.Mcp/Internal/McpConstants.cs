@@ -19,4 +19,8 @@ internal static class McpConstants
     public const string ArgumentsProperty = "arguments";
     public const string AuthorizedItemKey = "Lumen.Mcp.ToolCall.Authorized";
     public const string AuditPublishFailedLog = "Failed to publish the audit event for MCP tool {ToolName}";
+
+    public const string ListSeparator = ", ";
+    public const string UnmarkedPrimitivesError =
+        "RequireAuthorizationOnAllPrimitives is enabled and these MCP primitives carry neither an authorization attribute nor [AllowAnonymous]: {0}";
 }

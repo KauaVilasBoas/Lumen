@@ -2,6 +2,7 @@ using Lumen.Mcp.Internal;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
@@ -28,6 +29,9 @@ public static class LumenMcpBuilderExtensions
 
         builder.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IConfigureOptions<McpServerOptions>, ToolCallAuditSetup>());
+
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IHostedService, UnprotectedPrimitivesValidator>());
 
         builder.AddAuthorizationFilters();
 
