@@ -127,3 +127,61 @@ public sealed class AnonymousTools
     [McpServerTool(Name = Name), AllowAnonymous]
     public static string Anonymous() => Name;
 }
+
+internal static class SampleScopes
+{
+    public const string InventoryWrite = "inventory:write";
+    public const string InventoryRead = "inventory:read";
+    public const string InventoryAdmin = "inventory:admin";
+}
+
+[McpServerToolType]
+public sealed class ScopedTools
+{
+    public const string ScopedDelete = "scoped_delete";
+    public const string ScopeOnly = "scope_only";
+    public const string TwoScopes = "two_scopes";
+
+    [McpServerTool(Name = ScopedDelete)]
+    [RequirePermission(SamplePermissions.InventoryManage), RequireScope(SampleScopes.InventoryWrite)]
+    public static string Delete(ToolExecutionLog executions)
+    {
+        executions.Record(ScopedDelete);
+        return ScopedDelete;
+    }
+
+    [McpServerTool(Name = ScopeOnly), RequireScope(SampleScopes.InventoryRead)]
+    public static string Read() => ScopeOnly;
+
+    [McpServerTool(Name = TwoScopes)]
+    [RequireScope(SampleScopes.InventoryRead), RequireScope(SampleScopes.InventoryAdmin)]
+    public static string Admin() => TwoScopes;
+}
+
+[McpServerToolType]
+public sealed class UnmarkedTools
+{
+    public const string Name = "unmarked_tool";
+
+    [McpServerTool(Name = Name)]
+    public static string Unmarked() => Name;
+}
+
+[McpServerPromptType]
+public sealed class UnmarkedPrompts
+{
+    public const string Name = "unmarked_prompt";
+
+    [McpServerPrompt(Name = Name)]
+    public static string Unmarked() => Name;
+}
+
+[McpServerResourceType]
+public sealed class UnmarkedResources
+{
+    public const string Name = "unmarked_resource";
+    public const string Uri = "stock://unmarked";
+
+    [McpServerResource(UriTemplate = Uri, Name = Name)]
+    public static string Unmarked() => Name;
+}
