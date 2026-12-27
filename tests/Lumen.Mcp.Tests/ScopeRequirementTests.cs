@@ -9,6 +9,7 @@ public sealed class ScopeRequirementTests
 {
     private const string CustomScopeClaimType = "permissions_scope";
     private const string ShortScopeClaimType = "scp";
+    private const string MappedScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
 
     private static Task<McpTestHost> StartHostAsync(Action<LumenMcpOptions>? configure = null)
         => McpTestHost.StartAsync(mcp => mcp.AddLumenMcp(configure).WithTools<ScopedTools>());
@@ -147,10 +148,26 @@ public sealed class ScopeRequirementTests
         tools.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ScopeClaimMappedByJwtBearer_IsReadByDefault()
+    {
+        await using var host = await StartHostAsync();
+        var caller = TestCaller.User(Guid.NewGuid(), SampleScopes.InventoryRead) with
+        {
+            ScopeClaimType = MappedScopeClaimType
+        };
+        await using var client = await host.ConnectAsync(caller);
+
+        var tools = await client.ListToolNamesAsync();
+
+        tools.Should().Contain(ScopedTools.ScopeOnly);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public void RequireScope_RejectsBlankScope(string scope)
+    [InlineData("inventory:read inventory:write")]
+    public void RequireScope_RejectsBlankOrSpaceSeparatedScope(string scope)
     {
         var create = () => new RequireScopeAttribute(scope);
 

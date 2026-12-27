@@ -86,6 +86,16 @@ internal sealed class McpTestHost : IAsyncDisposable
             provider => provider.GetRequiredService<RecordingEventBus>());
     }
 
+    public HttpClient CreateHttpClient(TestCaller caller)
+    {
+        var client = _app.GetTestClient();
+
+        foreach (var header in caller.ToHeaders())
+            client.DefaultRequestHeaders.Add(header.Key, header.Value);
+
+        return client;
+    }
+
     public Task<McpClient> ConnectAsync(TestCaller caller)
     {
         var options = new HttpClientTransportOptions

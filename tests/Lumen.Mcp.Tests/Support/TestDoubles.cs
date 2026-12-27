@@ -33,11 +33,18 @@ internal sealed class FixedTenantScopeAccessor : ITenantScopeAccessor
     public Guid? GetCurrentScopeId() => ScopeId;
 }
 
+internal sealed class ThrowingTenantScopeAccessor : ITenantScopeAccessor
+{
+    public Guid? GetCurrentScopeId() => throw new InvalidOperationException(SampleNames.FailureMessage);
+}
+
 internal sealed class RecordingEventBus : IEventBus
 {
     private readonly ConcurrentQueue<IIntegrationEvent> _published = new();
 
     public Exception? FailWith { get; set; }
+
+    public CancellationToken LastCancellationToken { get; private set; }
 
     public IReadOnlyList<TEvent> Published<TEvent>() where TEvent : IIntegrationEvent
         => _published.OfType<TEvent>().ToList();
@@ -46,6 +53,7 @@ internal sealed class RecordingEventBus : IEventBus
         where TEvent : IIntegrationEvent
     {
         _published.Enqueue(integrationEvent);
+        LastCancellationToken = cancellationToken;
 
         return FailWith is null ? Task.CompletedTask : Task.FromException(FailWith);
     }

@@ -219,6 +219,56 @@ public sealed class ToolCallAuditTests
     }
 
     [Fact]
+    public async Task ThrowingTenantAccessor_DoesNotChangeTheToolResult()
+    {
+        await using var host = await StartHostAsync(
+            configureServices: services => services.AddSingleton<ITenantScopeAccessor, ThrowingTenantScopeAccessor>());
+        await using var client = await host.ConnectAsync(TestCaller.Anonymous);
+
+        var result = await client.CallToolTextAsync(SampleNames.Ping);
+
+        result.Should().Be(SampleNames.Ping);
+        host.Executions.Executed.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task AuditEvent_IsPublishedWithATokenTheRequestCannotCancel()
+    {
+        await using var host = await StartHostAsync();
+        var userId = GrantAll(host);
+        await using var client = await host.ConnectAsync(TestCaller.User(userId));
+
+        await client.CallToolTextAsync(SampleNames.ListStock);
+
+        host.EventBus.Published<McpToolCallAuditedEvent>().Should().ContainSingle();
+        host.EventBus.LastCancellationToken.CanBeCanceled.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"arguments":{}}}""")]
+    [InlineData("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":123}}""")]
+    [InlineData("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":["list_stock"]}""")]
+    public async Task MalformedCallFromAnAuthorizedUser_IsNeverAuditedAsDenied(string body)
+    {
+        await using var host = await StartHostAsync();
+        var userId = GrantAll(host);
+        using var http = host.CreateHttpClient(TestCaller.User(userId));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/")
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Accept.ParseAdd("application/json");
+        request.Headers.Accept.ParseAdd("text/event-stream");
+
+        using var response = await http.SendAsync(request);
+        await response.Content.ReadAsStringAsync();
+
+        host.EventBus.Published<McpToolCallAuditedEvent>()
+            .Should().NotContain(audited => audited.Outcome == McpToolCallOutcome.Denied);
+        host.Executions.Executed.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task EveryDeniedCall_IsAudited()
     {
         await using var host = await StartHostAsync();
