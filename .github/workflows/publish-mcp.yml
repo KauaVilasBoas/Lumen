@@ -35,16 +35,24 @@ jobs:
       # em execução manual vem do input.
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "value=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+            echo "value=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           else
             echo "value=${GITHUB_REF_NAME#mcp-v}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Pack
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
-          VERSION="${{ steps.version.outputs.value }}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Invalid version: $VERSION" >&2
+            exit 1
+          fi
+
           PACK_ARGS="-c Release -p:LumenMcpVersion=${VERSION} -p:ContinuousIntegrationBuild=true --output ./artifacts"
 
           dotnet pack src/Lumen.Mcp/Lumen.Mcp.csproj $PACK_ARGS
