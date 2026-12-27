@@ -9,7 +9,9 @@ namespace Lumen.Mcp.Tests.Database;
 
 public sealed class PostgresPermissionEnforcementTests : DatabasePermissionEnforcementTests
 {
-    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder().Build();
+    private const string Image = "postgres:16-alpine";
+
+    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder(Image).Build();
 
     protected override DatabaseProvider Provider => DatabaseProvider.PostgreSQL;
 

@@ -7,7 +7,9 @@ namespace Lumen.Mcp.Tests.Database;
 
 public sealed class SqlServerPermissionEnforcementTests : DatabasePermissionEnforcementTests
 {
-    private readonly MsSqlContainer _database = new MsSqlBuilder().Build();
+    private const string Image = "mcr.microsoft.com/mssql/server:2022-latest";
+
+    private readonly MsSqlContainer _database = new MsSqlBuilder(Image).Build();
 
     protected override DatabaseProvider Provider => DatabaseProvider.SqlServer;
 
