@@ -496,6 +496,7 @@ $RECYCLE.BIN/
 !.claude/settings.json
 !.claude/hooks/
 !.claude/rules/
+!.claude/skills/
 
 # Secrets and local overrides
 appsettings.*.local.json
