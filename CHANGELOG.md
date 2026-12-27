@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Contexto do Claude Code reorganizado em camadas.** O `CLAUDE.md` da raiz ficou enxuto (princípios, stack, mapa da solução, convenções globais, comandos) e o detalhe de cada área foi para o `CLAUDE.md` da própria pasta, carregado sob demanda: `src/Modules` (+ `Identity`, `Audit`), `src/BuildingBlocks`, `src/SharedKernel`, `src/Lumen.Api`, `src/Presentation`, `src/Jobs`, `src/Lumen.Infrastructure`, cada projeto das famílias `Lumen.Authorization*` e `Lumen.Identity*`, as pastas legadas fora da solution, `tests`, `docs` e `.github`. Regras comuns a pastas irmãs ficam em `.claude/rules/` com escopo por `paths:` (`published-packages.md`, `authorization-library.md`).
+
+### Added
+
+- **Hooks de projeto versionados em `.claude/settings.json`.** `guard-git.sh` bloqueia commit direto na `main` e trailer `Co-Authored-By`; `protect-files.sh` bloqueia escrita em arquivos de segredo (`.env`, `secrets.json`, `appsettings.*.local.json`, `*.pfx`/`*.snk`/`*.pem`/`*.key`). `.claude/hooks/test-hooks.sh` exercita os dois. O `.gitignore` passa a versionar `.claude/settings.json`, `.claude/hooks/` e `.claude/rules/`; o restante de `.claude/` segue local.
+
+Nenhum pacote publicado mudou: sem bump de versão nem tag.
+
 ## [Identity 1.0.2] - 2026-10-10
 
 ### Fixed
