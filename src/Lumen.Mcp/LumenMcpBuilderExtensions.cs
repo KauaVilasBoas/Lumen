@@ -1,4 +1,5 @@
 using Lumen.Mcp.Internal;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -18,6 +19,9 @@ public static class LumenMcpBuilderExtensions
 
         if (configure is not null)
             options.Configure(configure);
+
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IAuthorizationHandler, ScopeAuthorizationHandler>());
 
         builder.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IPostConfigureOptions<McpServerOptions>, ConventionPermissionSetup>());
