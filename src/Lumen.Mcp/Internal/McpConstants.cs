@@ -14,4 +14,9 @@ internal static class McpConstants
 
     public const string ClientIdClaimType = "client_id";
     public const string AuthorizedPartyClaimType = "azp";
+
+    public const string NameProperty = "name";
+    public const string ArgumentsProperty = "arguments";
+    public const string AuthorizedItemKey = "Lumen.Mcp.ToolCall.Authorized";
+    public const string AuditPublishFailedLog = "Failed to publish the audit event for MCP tool {ToolName}";
 }

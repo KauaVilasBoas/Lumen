@@ -22,6 +22,9 @@ public static class LumenMcpBuilderExtensions
         builder.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IPostConfigureOptions<McpServerOptions>, ConventionPermissionSetup>());
 
+        builder.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IConfigureOptions<McpServerOptions>, ToolCallAuditSetup>());
+
         builder.AddAuthorizationFilters();
 
         return builder;
