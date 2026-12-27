@@ -71,13 +71,10 @@ src/Lumen.Mcp/
 └── Internal/
     ├── McpConstants.cs
     ├── ConventionPermissionSetup.cs      IPostConfigureOptions<McpServerOptions>
-    ├── ConventionPermissionTool.cs       wrappers Delegating*
-    ├── ConventionPermissionPrompt.cs
-    ├── ConventionPermissionResource.cs
+    ├── ConventionPermissionPrimitives.cs wrappers Delegating* de tool, prompt e resource
     ├── ToolCallAuditSetup.cs             IConfigureOptions<McpServerOptions>
     ├── ToolCallAuditor.cs
-    ├── ScopeRequirement.cs
-    ├── ScopeAuthorizationHandler.cs
+    ├── ScopeAuthorizationHandler.cs      requisito e handler de escopo
     └── UnprotectedPrimitivesValidator.cs IHostedService
 
 tests/Lumen.Mcp.Tests/

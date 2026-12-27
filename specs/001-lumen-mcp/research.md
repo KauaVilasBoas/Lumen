@@ -55,4 +55,11 @@ Fontes: código-fonte do SDK `modelcontextprotocol/csharp-sdk` na tag `v2.4.1`, 
 
 ## Resultado da implementação
 
-Preenchido ao final da implementação.
+- **R4 (auditoria da negação)**: um filtro em `CallToolFilters` **não** vê a chamada negada; o teste `DeniedCall_PublishesDeniedEventAndToolDoesNotExecute` falhou com essa abordagem. O SDK nega em `CallToolWithAlternateFilters`, que envolve o pipeline comum. Solução adotada, só com API estável: o filtro de tool marca `context.Items` e audita as chamadas autorizadas; um filtro de mensagem de entrada (`Filters.Message.IncomingFilters`) envolve tudo e publica `Denied` quando a marca não existe. `MessageContext.Items` e `RequestContext.Items` são o mesmo dicionário. Nenhuma API `MCPEXP*` é usada.
+- **Limite conhecido de R4**: uma requisição `tools/call` que falhe antes do pipeline de tool por motivo que não seja autorização (parâmetros malformados) também é reportada como `Denied`.
+- **R3 (convenção)**: confirmado. `ToolCollection`, `PromptCollection` e `ResourceCollection` já estão preenchidas no `PostConfigure`.
+- **Herança e classe**: método herdado de classe base e atributo na classe da tool continuam protegidos no SDK 2.4.1 (casos `inherited_tool` e `class_protected_tool` da matriz).
+- **US5**: SQL Server e PostgreSQL passam com o serviço real de permissões, incluindo concessão em runtime (`SetProfilePermissionsCommand`) refletida na listagem seguinte, e a tabela de permissões vazia após a subida do host.
+- **Compatibilidade**: `Lumen.Authorization*` publicado na 3.0.0 tem a mesma API usada aqui; não há diferença de código entre a tag `authorization-v3.0.0` e a `main` nesses projetos.
+- **Verificação final (2026-12-27)**: `dotnet build Lumen.sln` com 0 avisos e 0 erros; `dotnet test Lumen.sln --filter "Category!=ExternalApi"` com 435 testes aprovados, 54 deles em `Lumen.Mcp.Tests`; `dotnet pack src/Lumen.Mcp` gera `Lumen.Mcp.0.1.0-preview.1.nupkg`.
+- **Incidente de ferramenta**: o script `update-agent-context` do Spec Kit substituiu o `CLAUDE.md` da raiz inteiro pelo bloco gerenciado. O arquivo foi restaurado e os hooks `after_specify`/`after_plan` desligados em `.specify/extensions.yml`.
