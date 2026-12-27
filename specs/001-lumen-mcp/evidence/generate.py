@@ -191,7 +191,10 @@ def run(*command):
 def read_trx(path):
     results = {}
     for result in ET.parse(path).getroot().iterfind(".//t:UnitTestResult", TRX_NS):
-        results[result.get("testName")] = (result.get("outcome"), result.get("duration"))
+        name = result.get("testName")
+        while name in results:
+            name += " "
+        results[name] = (result.get("outcome"), result.get("duration"))
     return results
 
 
