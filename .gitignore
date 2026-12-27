@@ -498,6 +498,9 @@ $RECYCLE.BIN/
 !.claude/rules/
 !.claude/skills/
 
+# Local working notes, never committed
+*.local.md
+
 # Secrets and local overrides
 appsettings.*.local.json
 secrets.json
