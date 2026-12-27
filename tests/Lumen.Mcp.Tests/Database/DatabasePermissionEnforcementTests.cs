@@ -16,6 +16,7 @@ namespace Lumen.Mcp.Tests.Database;
 [Trait(DatabaseTestCategory.TraitName, DatabaseTestCategory.TraitValue)]
 public abstract class DatabasePermissionEnforcementTests : IAsyncLifetime
 {
+    private const string CountPermissionsSql = """SELECT COUNT(*) FROM "Lumen"."Permission" """;
     private const string ProfileName = "Stock viewer";
     private const string InsertPermissionSql =
         """
@@ -64,6 +65,8 @@ public abstract class DatabasePermissionEnforcementTests : IAsyncLifetime
     [Fact]
     public async Task UserSeesAndCallsOnlyThePermittedTools_AndRuntimeGrantTakesEffect()
     {
+        (await CountPermissionsAsync()).Should().Be(0, "Lumen.Mcp must not seed permissions");
+
         var viewId = await SeedPermissionAsync(SamplePermissions.InventoryView);
         var manageId = await SeedPermissionAsync(SamplePermissions.InventoryManage);
         var userId = Guid.NewGuid();
@@ -130,6 +133,16 @@ public abstract class DatabasePermissionEnforcementTests : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
 
         return id;
+    }
+
+    private async Task<long> CountPermissionsAsync()
+    {
+        await using var connection = CreateConnection();
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = CountPermissionsSql;
+
+        return Convert.ToInt64(await command.ExecuteScalarAsync());
     }
 
     private static void AddParameter(DbCommand command, string name, object value)
