@@ -30,12 +30,15 @@ internal sealed class McpTestHost : IAsyncDisposable
     public RecordingEventBus EventBus
         => _app.Services.GetRequiredService<RecordingEventBus>();
 
+    public IServiceProvider Services => _app.Services;
+
     public ToolExecutionLog Executions
         => _app.Services.GetRequiredService<ToolExecutionLog>();
 
     public static async Task<McpTestHost> StartAsync(
         Action<IMcpServerBuilder> configureMcp,
-        Action<IServiceCollection>? configureServices = null)
+        Action<IServiceCollection>? configureServices = null,
+        bool inMemoryAuthorization = true)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -47,16 +50,9 @@ internal sealed class McpTestHost : IAsyncDisposable
                 TestAuthenticationHandler.SchemeName, _ => { });
         builder.Services.AddAuthorization();
 
-        builder.Services.AddOptions<LumenAuthorizationOptions>();
-        builder.Services.AddLumenAuthorizationEnforcement();
-        builder.Services.AddSingleton<InMemoryUserPermissionService>();
-        builder.Services.AddSingleton<IUserPermissionService>(
-            services => services.GetRequiredService<InMemoryUserPermissionService>());
-        builder.Services.TryAddSingleton<ITenantScopeAccessor, FixedTenantScopeAccessor>();
+        if (inMemoryAuthorization)
+            AddInMemoryAuthorization(builder.Services);
 
-        builder.Services.AddSingleton<RecordingEventBus>();
-        builder.Services.AddSingleton<IEventBus>(
-            services => services.GetRequiredService<RecordingEventBus>());
         builder.Services.AddSingleton<ToolExecutionLog>();
 
         configureServices?.Invoke(builder.Services);
@@ -74,6 +70,20 @@ internal sealed class McpTestHost : IAsyncDisposable
         await app.StartAsync();
 
         return new McpTestHost(app);
+    }
+
+    private static void AddInMemoryAuthorization(IServiceCollection services)
+    {
+        services.AddOptions<LumenAuthorizationOptions>();
+        services.AddLumenAuthorizationEnforcement();
+        services.AddSingleton<InMemoryUserPermissionService>();
+        services.AddSingleton<IUserPermissionService>(
+            provider => provider.GetRequiredService<InMemoryUserPermissionService>());
+        services.TryAddSingleton<ITenantScopeAccessor, FixedTenantScopeAccessor>();
+
+        services.AddSingleton<RecordingEventBus>();
+        services.AddSingleton<IEventBus>(
+            provider => provider.GetRequiredService<RecordingEventBus>());
     }
 
     public Task<McpClient> ConnectAsync(TestCaller caller)
