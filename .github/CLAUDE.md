@@ -2,7 +2,7 @@
 
 | Workflow | Gatilho | Faz |
 |----------|---------|-----|
-| `ci.yml` | push e PR para `main` | restore, build Release, `dotnet test Lumen.sln` sem `Category=ExternalApi` |
+| `ci.yml` | push e PR para `main` | SDKs .NET 8 e 10; restore, build Release, `dotnet test Lumen.sln` sem `Category=ExternalApi` |
 | `publish-authorization.yml` | tag `authorization-v*`, dispatch | publica os 6 pacotes `Lumen.Authorization*` |
 | `publish-identity.yml` | tag `identity-v*`, dispatch | publica os 4 pacotes `Lumen.Identity*` |
 | `publish-mcp.yml` | tag `mcp-v*`, dispatch | publica `Lumen.Mcp` |

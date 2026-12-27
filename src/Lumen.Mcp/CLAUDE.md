@@ -22,12 +22,15 @@ Autorização por permissão para servidores MCP em ASP.NET Core. **Publicado** 
 - Superfície pública é só o que está em `specs/001-lumen-mcp/contracts/public-api.md`. Tipo novo nasce `internal`.
 - O evento de auditoria nunca carrega argumento bruto sem `IncludeArgumentsInAudit`.
 - Falha ao publicar auditoria é logada e engolida: não pode mudar a decisão de acesso nem o resultado da tool.
-- `ModelContextProtocol.AspNetCore` está em 2.4.1, a última versão com `net8.0`. Subir de versão exige rodar a suíte inteira: o comportamento depende da ordem interna de filtros do SDK.
+- **Dois alvos**: `net8.0` com `ModelContextProtocol.AspNetCore` 2.4.1 (última com `net8.0`) e `net10.0` com 2.5.0. As versões ficam em `Directory.Packages.props`, condicionadas a `$(TargetFramework)`. Código que só compila em um alvo é bug.
+- Subir o SDK MCP exige rodar a suíte inteira nos dois alvos: o comportamento depende da ordem interna de filtros do SDK.
+- O alvo `net10.0` dos testes usa EF Core 10 de propósito: prova que os assemblies `net8.0` de `Lumen.Authorization` rodam num host .NET 10, que é o caso do primeiro consumidor (Normetry).
 
 ## Testes
 
 ```bash
-dotnet test tests/Lumen.Mcp.Tests                                 # tudo (Database exige Docker)
+dotnet test tests/Lumen.Mcp.Tests                                 # tudo, nos dois alvos (Database exige Docker)
+dotnet test tests/Lumen.Mcp.Tests -f net10.0                      # um alvo
 dotnet test tests/Lumen.Mcp.Tests --filter "Category!=Database"   # sem Docker
 ```
 

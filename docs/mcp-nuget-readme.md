@@ -12,7 +12,14 @@ Built on [Lumen.Authorization](https://www.nuget.org/packages/Lumen.Authorizatio
 dotnet add package Lumen.Mcp --prerelease
 ```
 
-Requires .NET 8 and `Lumen.Authorization.AspNetCore` 3.0.0 or later. Built and tested against `ModelContextProtocol.AspNetCore` 2.4.1, the last release that targets .NET 8.
+Targets .NET 8 and .NET 10. Requires `Lumen.Authorization.AspNetCore` 3.0.0 or later.
+
+| Target | MCP C# SDK | Tested with |
+|--------|------------|-------------|
+| `net8.0` | `ModelContextProtocol.AspNetCore` 2.4.1 | EF Core 8, SQL Server and PostgreSQL |
+| `net10.0` | `ModelContextProtocol.AspNetCore` 2.5.0 | EF Core 10, SQL Server and PostgreSQL |
+
+On .NET 10 with `TreatWarningsAsErrors`, NuGet audit reports `Microsoft.Bcl.Cryptography` 10.0.2, pulled in through `Lumen.Authorization` 3.0.0 and `Microsoft.Data.SqlClient`. Reference `Microsoft.Bcl.Cryptography` 10.0.16 or later in your application.
 
 ## Register
 

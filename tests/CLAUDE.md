@@ -11,7 +11,7 @@ Stack: xUnit, NSubstitute, FluentAssertions. Sem Docker, exceto `Lumen.Integrati
 | `Lumen.Authorization.AspNetCore.Tests` | Enforcement (`[RequirePermission]`, policy provider) |
 | `Lumen.Authorization.Backoffice.Tests` | Controllers da RCL |
 | `Lumen.Authorization.Migrations.Tests` | Helpers `SeedLumen*` |
-| `Lumen.Mcp.Tests` | `Lumen.Mcp` contra um servidor MCP em memória; `Category=Database` usa Testcontainers (exige Docker) |
+| `Lumen.Mcp.Tests` | `Lumen.Mcp` contra um servidor MCP em memória, nos alvos `net8.0` e `net10.0` (este com EF Core 10); `Category=Database` usa Testcontainers (exige Docker) |
 | `Lumen.ArchitectureTests` | Fronteiras de módulo (NetArchTest) |
 | `Lumen.UnitTests` | Legado não migrado: ViewComponents, helpers, queries de auditoria |
 | `Lumen.IntegrationTests` | Fora da solution; ver o `CLAUDE.md` da pasta |
