@@ -491,8 +491,11 @@ $RECYCLE.BIN/
 *.user
 *.suo
 
-# Claude Code local config
-.claude/
+# Claude Code: local state ignored, team config versioned
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/rules/
 
 # Secrets and local overrides
 appsettings.*.local.json
