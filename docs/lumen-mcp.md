@@ -202,7 +202,7 @@ Recomendação para a v0.1 além do MVP: **X1, X2 e X3**. São pequenos e são o
 | SDK absorve mais recursos e esvazia o pacote | Diferencial em banco, backoffice e auditoria, não no atributo |
 | Pacote da Microsoft sai de preview com política por usuário | Posicionar como complementar: ele faz scan e política estática, o Lumen faz permissão dinâmica |
 | Especificação muda (revisão a cada poucos meses; DCR já deprecated) | Ficar no lado resource server; delegar protocolo ao SDK |
-| *Bypass* por herança ou por tool registrada dinamicamente | Caso de teste explícito; X3 fail-closed |
+| *Bypass* por herança ou por tool registrada dinamicamente | Herança: caso de teste explícito. Tool registrada depois da subida: o fail-closed (X3) **não** cobre; convenção sem code nela nega sempre; usar code explícito |
 | Auditoria vazar PII | Hash por padrão; argumento bruto só com opt-in |
 | Três semanas apertadas com o Normetry em paralelo | MVP é M1 a M8; X1 a X3 são os primeiros cortes |
 

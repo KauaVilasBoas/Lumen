@@ -21,7 +21,10 @@ Autorização por permissão para servidores MCP em ASP.NET Core. **Publicado** 
 - Não depende de `Lumen.Modules.*` nem de `Lumen.SharedKernel` (teste de arquitetura 13). Literais ficam em `Internal/McpConstants.cs`.
 - Superfície pública é só o que está em `specs/001-lumen-mcp/contracts/public-api.md`. Tipo novo nasce `internal`.
 - O evento de auditoria nunca carrega argumento bruto sem `IncludeArgumentsInAudit`.
-- Falha ao publicar auditoria é logada e engolida: não pode mudar a decisão de acesso nem o resultado da tool.
+- Falha ao montar ou publicar auditoria é logada e engolida: não pode mudar a decisão de acesso nem o resultado da tool. Tudo que roda código do consumidor ou lê dado do cliente (`ITenantScopeAccessor`, `params`) fica dentro do `try` de `PublishAsync`.
+- O evento é publicado com `CancellationToken.None`: cancelamento da requisição não pode apagar o registro de uma tool que já executou.
+- `Denied` só é reportado para a recusa de autorização do SDK (`McpProtocolException` com `InvalidRequest`, sem a marca de autorizada). Outras falhas anteriores ao pipeline de tool nunca são reportadas como `Denied`.
+- Convenção e fail-closed valem para as primitivas presentes quando as opções do servidor são montadas. Primitiva adicionada depois não é validada, e `[RequirePermission]` sem code nela nega sempre.
 - **Dois alvos**: `net8.0` com `ModelContextProtocol.AspNetCore` 2.4.1 (última com `net8.0`) e `net10.0` com 2.5.0. As versões ficam em `Directory.Packages.props`, condicionadas a `$(TargetFramework)`. Código que só compila em um alvo é bug.
 - Subir o SDK MCP exige rodar a suíte inteira nos dois alvos: o comportamento depende da ordem interna de filtros do SDK.
 - O alvo `net10.0` dos testes usa EF Core 10 de propósito: prova que os assemblies `net8.0` de `Lumen.Authorization` rodam num host .NET 10, que é o caso do primeiro consumidor (Normetry).

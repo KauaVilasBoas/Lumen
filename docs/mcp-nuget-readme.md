@@ -61,7 +61,7 @@ public sealed class InventoryTools
 
 - A caller without the permission does not see the tool in `tools/list`, and `tools/call` is refused.
 - `[RequirePermission]` without a code requires `Mcp.Tools.<name>`, `Mcp.Prompts.<name>` or `Mcp.Resources.<name>`. Change the prefix with `options.ConventionPrefix`.
-- `[RequireScope]` requires an OAuth scope from the token (`scope` or `scp` claim). Together with `[RequirePermission]`, both are required: the scope says what the client may ask for, the permission says what the user may do.
+- `[RequireScope]` requires one OAuth scope from the token. It reads the `scope` and `scp` claims, and the claim JwtBearer maps `scp` to by default. Declare one attribute per scope: a value with a space is rejected. Together with `[RequirePermission]`, both are required: the scope says what the client may ask for, the permission says what the user may do.
 - A primitive with no attribute stays open. Lumen.Mcp never enforces globally unless you opt in.
 
 Permissions live in your database. Seed them from your own migration:
@@ -92,7 +92,7 @@ public sealed class ToolCallAuditHandler : IIntegrationEventHandler<McpToolCallA
 | `ClientId` | `client_id` or `azp` claim |
 | `ScopeId` | Tenant scope from `ITenantScopeAccessor` |
 | `Duration` | Time spent in the call |
-| `ArgumentsHash` | SHA-256 of the arguments JSON |
+| `ArgumentsHash` | SHA-256 of the arguments JSON. A correlation id, not a privacy control: it is unsalted, so low-entropy arguments can be guessed by anyone who can read your audit store |
 | `Arguments` | Arguments JSON, only with `IncludeArgumentsInAudit = true` |
 
 Arguments are never included by default. A failing audit handler never changes the access decision or the tool result.
@@ -112,7 +112,7 @@ The application refuses to start when a tool, prompt or resource has neither an 
 | `ConventionPrefix` | `"Mcp"` | Prefix of convention permission codes |
 | `AuditToolCalls` | `true` | Publish the audit event |
 | `IncludeArgumentsInAudit` | `false` | Include the arguments JSON in the event |
-| `ScopeClaimTypes` | `scope`, `scp` | Claims the scope is read from |
+| `ScopeClaimTypes` | `scope`, `scp`, `http://schemas.microsoft.com/identity/claims/scope` | Claims the scope is read from |
 | `RequireAuthorizationOnAllPrimitives` | `false` | Fail-closed startup check |
 
 ## Limits of this preview
@@ -121,3 +121,5 @@ The application refuses to start when a tool, prompt or resource has neither an 
 - A missing scope is reported as a refused call, not as an HTTP 403 `insufficient_scope` challenge.
 - HTTP transport only. The MCP authorization specification does not apply to STDIO servers.
 - Lumen.Mcp is a resource-server component. It does not issue tokens.
+- Convention codes and the fail-closed check cover the primitives registered when the server options are built. A primitive added to the collections later is not checked by the fail-closed option, and a code-less `[RequirePermission]` on it denies every caller. Give late-registered primitives an explicit permission code.
+- The audit event is published with a token the request cannot cancel, so a client disconnect does not lose the record. A `tools/call` the SDK rejects before authorization (malformed params) is never reported as `Denied`.

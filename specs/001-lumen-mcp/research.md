@@ -64,13 +64,29 @@ Levantado em `C:/Projetos/Normetry`: `net10.0`, EF Core 10.0.15, `Npgsql.EntityF
 - **Aviso para o consumidor**: `Lumen.Authorization` 3.0.0 traz `Microsoft.Data.SqlClient` 5.1.6, que puxa `Microsoft.Bcl.Cryptography` 10.0.2 (advisory GHSA-jhxf-6qff-p2jg). Com `TreatWarningsAsErrors` o consumidor precisa referenciar `Microsoft.Bcl.Cryptography` 10.0.16. Corrigir na origem exige release da família Authorization.
 - **CI**: `ci.yml` e `publish-mcp.yml` passam a instalar os SDKs 8 e 10.
 
+## R10. Correções do code review e do security review (2026-12-27)
+
+Security review: nenhum achado com confiança alta. Code review: 9 achados; tratamento:
+
+| Achado | Tratamento |
+|--------|------------|
+| Montagem do evento fora do `try` podia trocar o resultado da tool por exceção | Corrigido: montagem dentro do `try`, leitura defensiva de `params`, sem publicação dupla |
+| Chamada cancelada ficava sem registro | Corrigido: publicação com `CancellationToken.None` |
+| Falha não relacionada a autorização auditada como `Denied` | Corrigido: `Denied` só para a recusa do SDK |
+| `[RequireScope("a b")]` aceito e nunca atendido | Corrigido: o construtor rejeita escopo com espaço |
+| `scp` remapeado pelo JwtBearer não era lido | Corrigido: claim mapeado incluído nos padrões |
+| Entrada do workflow interpolada no shell | Corrigido em `publish-mcp.yml`: valores por `env` e validação SemVer |
+| Fail-closed não cobre primitiva adicionada depois da subida | Documentado como limite (README e `CLAUDE.md`). Rejeitar em tempo de execução exigiria interceptar as coleções do SDK |
+| Convenção não cobre primitiva adicionada depois | Documentado. Falha fechada: nega sempre |
+| `ArgumentsHash` sem salt | Documentado como identificador de correlação. HMAC com chave configurável fica para depois, por adicionar API pública |
+
 ## Resultado da implementação
 
 - **R4 (auditoria da negação)**: um filtro em `CallToolFilters` **não** vê a chamada negada; o teste `DeniedCall_PublishesDeniedEventAndToolDoesNotExecute` falhou com essa abordagem. O SDK nega em `CallToolWithAlternateFilters`, que envolve o pipeline comum. Solução adotada, só com API estável: o filtro de tool marca `context.Items` e audita as chamadas autorizadas; um filtro de mensagem de entrada (`Filters.Message.IncomingFilters`) envolve tudo e publica `Denied` quando a marca não existe. `MessageContext.Items` e `RequestContext.Items` são o mesmo dicionário. Nenhuma API `MCPEXP*` é usada.
-- **Limite conhecido de R4**: uma requisição `tools/call` que falhe antes do pipeline de tool por motivo que não seja autorização (parâmetros malformados) também é reportada como `Denied`.
+- **Limite de R4, corrigido após o code review**: o filtro de mensagem reportava `Denied` para qualquer `tools/call` que não chegasse ao filtro de tool. Agora só reporta quando a exceção é a recusa de autorização do SDK (`McpProtocolException` com `McpErrorCode.InvalidRequest`); requisição malformada nunca é reportada como `Denied` (coberto por teste com três corpos malformados).
 - **R3 (convenção)**: confirmado. `ToolCollection`, `PromptCollection` e `ResourceCollection` já estão preenchidas no `PostConfigure`.
 - **Herança e classe**: método herdado de classe base e atributo na classe da tool continuam protegidos no SDK 2.4.1 (casos `inherited_tool` e `class_protected_tool` da matriz).
 - **US5**: SQL Server e PostgreSQL passam com o serviço real de permissões, incluindo concessão em runtime (`SetProfilePermissionsCommand`) refletida na listagem seguinte, e a tabela de permissões vazia após a subida do host.
 - **Compatibilidade**: `Lumen.Authorization*` publicado na 3.0.0 tem a mesma API usada aqui; não há diferença de código entre a tag `authorization-v3.0.0` e a `main` nesses projetos.
-- **Verificação final (2026-12-27)**: `dotnet build Lumen.sln` com 0 avisos e 0 erros; `dotnet test Lumen.sln --filter "Category!=ExternalApi"` com 489 testes aprovados, sendo 54 de `Lumen.Mcp.Tests` em cada alvo (`net8.0` e `net10.0`); `dotnet pack src/Lumen.Mcp` gera `Lumen.Mcp.0.1.0-preview.1.nupkg`.
+- **Verificação final (2026-12-27)**: `dotnet build Lumen.sln` com 0 avisos e 0 erros; `dotnet test Lumen.sln --filter "Category!=ExternalApi"` com 503 testes aprovados, sendo 61 de `Lumen.Mcp.Tests` em cada alvo (`net8.0` e `net10.0`); `dotnet pack src/Lumen.Mcp` gera `Lumen.Mcp.0.1.0-preview.1.nupkg`.
 - **Incidente de ferramenta**: o script `update-agent-context` do Spec Kit substituiu o `CLAUDE.md` da raiz inteiro pelo bloco gerenciado. O arquivo foi restaurado e os hooks `after_specify`/`after_plan` desligados em `.specify/extensions.yml`.
