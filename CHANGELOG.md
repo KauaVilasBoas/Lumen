@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Guia do consumidor e README do pacote `Lumen.Authorization` reescritos para a 3.x.** `docs/authz-library.md` e `docs/nuget-readme.md` ainda descreviam a 1.x: SQL Server obrigatório, "role-based", discovery e `SystemProfiles`. Agora cobrem PostgreSQL, os quatro princípios, seed do catálogo, codes do backoffice e tenants. O README do pacote só chega ao nuget.org no próximo release da família.
+- **Quick start corrigido** no README raiz e nos dois guias: `AddEventBus` é obrigatório (sem ele o host não resolve `IEventBus`) e importar `Lumen.Authorization` junto com `Lumen.Authorization.AspNetCore` causa `CS0121`. O exemplo novo foi compilado contra os pacotes publicados.
 - **README raiz apresenta o `Lumen.Mcp`**: terceira família de pacotes, seção própria, badge, diagrama, roadmap e links de documentação. O README do pacote `Lumen.Authorization` ganha um apontamento para ele.
 - **Contexto do Claude Code reorganizado em camadas.** O `CLAUDE.md` da raiz ficou enxuto (princípios, stack, mapa da solução, convenções globais, comandos) e o detalhe de cada área foi para o `CLAUDE.md` da própria pasta, carregado sob demanda: `src/Modules` (+ `Identity`, `Audit`), `src/BuildingBlocks`, `src/SharedKernel`, `src/Lumen.Api`, `src/Presentation`, `src/Jobs`, `src/Lumen.Infrastructure`, cada projeto das famílias `Lumen.Authorization*` e `Lumen.Identity*`, as pastas legadas fora da solution, `tests`, `docs` e `.github`. Regras comuns a pastas irmãs ficam em `.claude/rules/` com escopo por `paths:` (`published-packages.md`, `authorization-library.md`).
 
