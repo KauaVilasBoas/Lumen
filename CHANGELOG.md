@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Spec Kit no repositório**: `.specify/` (templates, scripts e constituição derivada dos `CLAUDE.md`), skills `speckit-*` em `.claude/skills/` e a primeira feature em `specs/001-lumen-mcp/`.
+- **Hooks de projeto versionados em `.claude/settings.json`.** `guard-git.sh` bloqueia commit direto na `main` e trailer `Co-Authored-By`; `protect-files.sh` bloqueia escrita em arquivos de segredo (`.env`, `secrets.json`, `appsettings.*.local.json`, `*.pfx`/`*.snk`/`*.pem`/`*.key`). `.claude/hooks/test-hooks.sh` exercita os dois. O `.gitignore` passa a versionar `.claude/settings.json`, `.claude/hooks/` e `.claude/rules/`; o restante de `.claude/` segue local.
+
+### Changed
+
+- **README raiz apresenta o `Lumen.Mcp`**: terceira família de pacotes, seção própria, badge, diagrama, roadmap e links de documentação. O README do pacote `Lumen.Authorization` ganha um apontamento para ele.
+- **Contexto do Claude Code reorganizado em camadas.** O `CLAUDE.md` da raiz ficou enxuto (princípios, stack, mapa da solução, convenções globais, comandos) e o detalhe de cada área foi para o `CLAUDE.md` da própria pasta, carregado sob demanda: `src/Modules` (+ `Identity`, `Audit`), `src/BuildingBlocks`, `src/SharedKernel`, `src/Lumen.Api`, `src/Presentation`, `src/Jobs`, `src/Lumen.Infrastructure`, cada projeto das famílias `Lumen.Authorization*` e `Lumen.Identity*`, as pastas legadas fora da solution, `tests`, `docs` e `.github`. Regras comuns a pastas irmãs ficam em `.claude/rules/` com escopo por `paths:` (`published-packages.md`, `authorization-library.md`).
+
+## [Mcp 0.1.0-preview.1] - 2026-12-27
+
+> **Primeira versão do `Lumen.Mcp`**, publicada no nuget.org pela tag `mcp-v0.1.0-preview.1`. É uma prévia `0.x`: a API pública pode mudar entre versões. Nenhum pacote das famílias Authorization e Identity mudou.
+
+### Added
+
 - **`Lumen.Mcp` 0.1.0-preview.1: autorização por permissão para servidores MCP em ASP.NET Core.** Pacote novo, com linha de versão própria (`LumenMcpVersion`, tag `mcp-v*`, workflow `publish-mcp.yml`). Alvos `net8.0` (com `ModelContextProtocol.AspNetCore` 2.4.1) e `net10.0` (com 2.5.0), sobre `Lumen.Authorization.AspNetCore` 3.0.0. A suíte roda nos dois alvos; em `net10.0` com EF Core 10.
   - `AddLumenMcp()` no `IMcpServerBuilder` liga a autorização nas tools, prompts e resources: quem não tem a permissão não vê a primitiva na listagem e tem a chamada recusada.
   - `[RequirePermission]` sem code passa a valer em primitivas MCP, resolvendo para `Mcp.Tools.<nome>`, `Mcp.Prompts.<nome>` ou `Mcp.Resources.<nome>` (prefixo configurável).
@@ -17,16 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `RequireAuthorizationOnAllPrimitives` (opt-in): a aplicação não sobe se houver primitiva sem atributo de autorização nem `[AllowAnonymous]`.
   - Limites desta prévia: id de usuário precisa ser `Guid`; escopo ausente é reportado como chamada recusada, sem o desafio HTTP 403 `insufficient_scope`; só transporte HTTP.
 - **Teste de arquitetura 13**: `Lumen.Mcp` não depende de `Lumen.Modules.*` nem de `Lumen.SharedKernel`.
-- **Spec Kit no repositório**: `.specify/` (templates, scripts e constituição derivada dos `CLAUDE.md`), skills `speckit-*` em `.claude/skills/` e a primeira feature em `specs/001-lumen-mcp/`.
-- **Hooks de projeto versionados em `.claude/settings.json`.** `guard-git.sh` bloqueia commit direto na `main` e trailer `Co-Authored-By`; `protect-files.sh` bloqueia escrita em arquivos de segredo (`.env`, `secrets.json`, `appsettings.*.local.json`, `*.pfx`/`*.snk`/`*.pem`/`*.key`). `.claude/hooks/test-hooks.sh` exercita os dois. O `.gitignore` passa a versionar `.claude/settings.json`, `.claude/hooks/` e `.claude/rules/`; o restante de `.claude/` segue local.
 
 ### Changed
 
 - **CI instala os SDKs .NET 8 e 10** (`ci.yml`), porque `Lumen.Mcp` tem alvo `net10.0`.
 - **Testcontainers 4.4.0 para 4.17.0**, por vulnerabilidade transitiva em `SSH.NET` apontada pela auditoria do NuGet. Só projetos de teste.
-- **Contexto do Claude Code reorganizado em camadas.** O `CLAUDE.md` da raiz ficou enxuto (princípios, stack, mapa da solução, convenções globais, comandos) e o detalhe de cada área foi para o `CLAUDE.md` da própria pasta, carregado sob demanda: `src/Modules` (+ `Identity`, `Audit`), `src/BuildingBlocks`, `src/SharedKernel`, `src/Lumen.Api`, `src/Presentation`, `src/Jobs`, `src/Lumen.Infrastructure`, cada projeto das famílias `Lumen.Authorization*` e `Lumen.Identity*`, as pastas legadas fora da solution, `tests`, `docs` e `.github`. Regras comuns a pastas irmãs ficam em `.claude/rules/` com escopo por `paths:` (`published-packages.md`, `authorization-library.md`).
-
-Nenhum pacote já publicado mudou de API. `Lumen.Mcp` ainda não foi publicado: falta a política de Trusted Publishing de `publish-mcp.yml` no nuget.org e a tag `mcp-v0.1.0-preview.1`.
 
 ## [Identity 1.0.2] - 2026-10-10
 
