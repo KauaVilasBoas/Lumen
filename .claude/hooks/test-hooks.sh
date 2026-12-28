@@ -12,6 +12,10 @@ t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"git log --oneline &
 t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"git add . && git commit"}}' 0 "bare commit at end"
 t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"git show --stat HEAD; echo committed"}}' 0 "word committed"
 
+t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"gh pr create --title x --body \"Done. Generated with Claude Code\""}}' 2 "AI attribution in PR body"
+t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"gh pr create --title x --body-file body.md"}}' 0 "PR from body file"
+t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"gh pr view 63 --json body"}}' 0 "gh pr view"
+
 tmp=$(mktemp -d); git -C "$tmp" init -q -b main; cd "$tmp"
 t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}' 2 "commit on main"
 t guard-git.sh '{"tool_name":"Bash","tool_input":{"command":"git status"}}' 0 "status on main"
