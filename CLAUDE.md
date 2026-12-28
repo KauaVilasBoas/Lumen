@@ -94,7 +94,9 @@ Fora da solution (legado, não evoluir): `src/Infrastructure/`, `src/Migrations/
 - **Nunca commitar direto na `main`.** Crie uma branch a partir da `main`. Um hook bloqueia o commit na `main`.
 - **Commits atômicos** em **Conventional Commits**. Separe `feat` / `test` / `docs` / `refactor`.
 - **Nunca** adicionar trailer `Co-Authored-By` de IA. Um hook bloqueia.
+- **Nenhuma atribuição a IA, em lugar nenhum.** Nada de "Generated with ...", link de ferramenta de IA ou menção ao assistente em commit, título ou corpo de PR, comentário, issue, release notes ou tag. Vale também quando o corpo vai por arquivo (`--body-file`). O hook barra o caso inline; o resto é disciplina.
 - **Atualize o `CHANGELOG.md`** em `[Unreleased]`, seguindo os commits `docs(changelog)` existentes.
+- **Título e descrição de PR em inglês**, como as mensagens de commit. A documentação interna (`CLAUDE.md`, specs, CHANGELOG) segue em português.
 - Não faça push nem abra PR sem ser solicitado. `api.github.com` está bloqueada no ambiente: abra PR pelo navegador via link `pull/new`, com o corpo pronto.
 
 ## Fluxo de trabalho

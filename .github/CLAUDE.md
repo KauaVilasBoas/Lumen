@@ -25,7 +25,7 @@
 ## Armadilhas
 
 - **`Lumen.Mcp` depende de `Lumen.Authorization.AspNetCore`** na versão de `LumenAuthorizationVersion`. Essa versão precisa estar no nuget.org antes da tag `mcp-v*`.
-- **`publish-mcp.yml` ainda não tem política de Trusted Publishing** no nuget.org; crie antes da primeira tag.
+- **A política de Trusted Publishing de `publish-mcp.yml` é restrita ao pacote `Lumen.Mcp`.** Um pacote novo publicado por esse workflow precisa entrar no padrão da política antes da tag.
 - **`<Version>` literal em `.csproj` de família:** o `-p:` do workflow não sobrescreve, o pacote sai com a versão antiga e o `--skip-duplicate` descarta em silêncio. Use `$(Lumen<Família>Version)`.
 - **Patch de um único pacote:** não use tag de família (republica a família toda). Use `publish-migrations.yml`.
 - `api.github.com` está bloqueada no ambiente local: PR e Release pelo navegador.

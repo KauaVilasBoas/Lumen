@@ -1,6 +1,6 @@
 # Lumen.Mcp — brief vivo
 
-> **Status:** v0.1 implementada, não publicada · **Última revisão:** 2026-12-27 · **Próximo passo:** política de Trusted Publishing e tag `mcp-v0.1.0-preview.1`
+> **Status:** `0.1.0-preview.1` publicada no nuget.org em 2026-12-27 · **Última revisão:** 2026-12-27 · **Próximo passo:** integração no Normetry e itens da seção 5
 >
 > Documento vivo. Regras de atualização na seção 12. Tudo que está marcado **[não verificado]** veio da ideia original ou de fonte secundária e precisa de conferência antes de virar texto público.
 
@@ -234,6 +234,7 @@ Recomendação para a v0.1 além do MVP: **X1, X2 e X3**. São pequenos e são o
 | 2026-12-27 | D5: escopo ∩ permissão, via `[RequireScope]` | O SDK combina os requisitos em uma política |
 | 2026-12-27 | D6: `net8.0` com SDK MCP 2.4.1 | A 2.5.0 só tem `net10.0`/`net11.0` |
 | 2026-12-27 | Convenção é `Mcp.Tools.<nome>`, não `Mcp.<nome>` | Tool, prompt e resource homônimos não colidem |
+| 2026-12-27 | `0.1.0-preview.1` publicada (PR #63, tag `mcp-v0.1.0-preview.1`), alvos `net8.0` e `net10.0` | Primeiro consumidor, Normetry, é `net10.0` |
 | 2026-12-27 | v0.1 implementada: M1 a M4, M6, M7, X3; spec em `specs/001-lumen-mcp/` | M5 entrou como `[RequireScope]`, sem o desafio HTTP 403; X1 e X2 ficaram fora |
 
 ## 13. Fontes
