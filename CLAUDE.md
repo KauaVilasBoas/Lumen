@@ -2,7 +2,7 @@
 
 Plataforma de identidade e autorização (.NET 8) construída como **monolito modular** com DDD e CQRS. O repositório entrega três coisas:
 
-- **Bibliotecas publicadas no NuGet**: famílias `Lumen.Authorization*`, `Lumen.Identity*` e `Lumen.Modularity`.
+- **Bibliotecas publicadas no NuGet**: famílias `Lumen.Authorization*`, `Lumen.Identity*`, `Lumen.Mcp` e `Lumen.Modularity`.
 - **API REST** (`Lumen.Api`) para autenticação/identidade.
 - **Backoffice MVC** (`Lumen.Backoffice`) para administração.
 
@@ -56,12 +56,14 @@ src/
   Modules/Audit/                       interno    módulo vertical, schema audit.*
   Lumen.Authorization*/  (6 projetos)  PUBLICADO  lib genérica de autorização
   Lumen.Identity*/       (4 projetos)  PUBLICADO  lib genérica de identidade
+  Lumen.Mcp/                           PUBLICADO  autorização por permissão para servidores MCP (pré-release)
   Lumen.Infrastructure/                interno    opções cross-cutting mínimas
   Lumen.Api/                           interno    host da API REST
   Presentation/Lumen.Backoffice/       interno    host do Backoffice MVC
   Jobs/Lumen.Jobs/                     interno    Hangfire
 tests/                                 suítes por projeto; ver tests/CLAUDE.md
 docs/                                  ADRs, specs, notas de release
+specs/                                 Spec Kit: spec, plan e tasks por feature
 .github/workflows/                     CI e publicação NuGet
 ```
 
@@ -75,7 +77,7 @@ Fora da solution (legado, não evoluir): `src/Infrastructure/`, `src/Migrations/
 
 ## Versionamento (SemVer)
 
-- Cada família tem linha de versão e tag próprias: `authorization-v<x.y.z>` e `identity-v<x.y.z>`. As versões-fonte ficam em `Directory.Build.props` (`LumenAuthorizationVersion`, `LumenIdentityVersion`).
+- Cada família tem linha de versão e tag próprias: `authorization-v<x.y.z>`, `identity-v<x.y.z>` e `mcp-v<x.y.z>`. As versões-fonte ficam em `Directory.Build.props` (`LumenAuthorizationVersion`, `LumenIdentityVersion`, `LumenMcpVersion`).
 - MAJOR para quebra de API pública ou de schema; MINOR para adição compatível; PATCH para correção sem mudança de API.
 - Mudança que não toca pacote publicado (docs, CI, hosts, módulos internos) **não** gera versão nem tag.
 - O processo de release está em `.github/CLAUDE.md`.
@@ -97,7 +99,7 @@ Fora da solution (legado, não evoluir): `src/Infrastructure/`, `src/Migrations/
 
 ## Fluxo de trabalho
 
-Explorar, planejar, codar, verificar, commitar. Antes de declarar uma tarefa concluída, rode o build e as suítes afetadas e reporte o resultado real. Testes de integração exigem Docker; quando não rodarem localmente, declare isso.
+Explorar, planejar, codar, verificar, commitar. Feature nova segue o Spec Kit (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`) com TDD; a constituição está em `.specify/memory/constitution.md`. Não rode o script `update-agent-context`: ele já apagou este arquivo uma vez. Antes de declarar uma tarefa concluída, rode o build e as suítes afetadas e reporte o resultado real. Testes de integração exigem Docker; quando não rodarem localmente, declare isso.
 
 ## Comandos
 
@@ -110,3 +112,9 @@ dotnet test tests/<Projeto>                             # uma suíte
 Comandos de migration ficam no `CLAUDE.md` de cada pasta de migrations.
 
 > Decisões arquiteturais não cobertas aqui são definidas durante o desenvolvimento. Ao encontrar um caso novo, proponha uma abordagem com o trade-off, confirme, e então atualize o `CLAUDE.md` da pasta correspondente.
+
+<!-- SPECKIT START -->
+For additional context about technologies to be used, project structure,
+shell commands, and other important information, read the current plan
+at specs/001-lumen-mcp/plan.md
+<!-- SPECKIT END -->

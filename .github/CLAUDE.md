@@ -2,9 +2,10 @@
 
 | Workflow | Gatilho | Faz |
 |----------|---------|-----|
-| `ci.yml` | push e PR para `main` | restore, build Release, `dotnet test Lumen.sln` sem `Category=ExternalApi` |
+| `ci.yml` | push e PR para `main` | SDKs .NET 8 e 10; restore, build Release, `dotnet test Lumen.sln` sem `Category=ExternalApi` |
 | `publish-authorization.yml` | tag `authorization-v*`, dispatch | publica os 6 pacotes `Lumen.Authorization*` |
 | `publish-identity.yml` | tag `identity-v*`, dispatch | publica os 4 pacotes `Lumen.Identity*` |
+| `publish-mcp.yml` | tag `mcp-v*`, dispatch | publica `Lumen.Mcp` |
 | `publish-migrations.yml` | dispatch | patch isolado de pacote de migrations |
 | `publish-nuget.yml` | dispatch | publica `Lumen.Modularity` |
 
@@ -18,11 +19,13 @@
 3. Bump em `Directory.Build.props`.
 4. `dotnet pack` local com a versão nova para validar.
 5. Commit, push, PR, merge na `main`.
-6. Tag anotada na `main` mergeada (`authorization-v<x.y.z>` / `identity-v<x.y.z>`) e push. `Lumen.Identity` depende de `Lumen.Authorization`: quando as duas saem juntas, a tag de authorization vai primeiro.
+6. Tag anotada na `main` mergeada (`authorization-v<x.y.z>` / `identity-v<x.y.z>` / `mcp-v<x.y.z>`) e push. `Lumen.Identity` depende de `Lumen.Authorization`: quando as duas saem juntas, a tag de authorization vai primeiro.
 7. Crie a GitHub Release a partir da tag (tag não cria Release).
 
 ## Armadilhas
 
+- **`Lumen.Mcp` depende de `Lumen.Authorization.AspNetCore`** na versão de `LumenAuthorizationVersion`. Essa versão precisa estar no nuget.org antes da tag `mcp-v*`.
+- **`publish-mcp.yml` ainda não tem política de Trusted Publishing** no nuget.org; crie antes da primeira tag.
 - **`<Version>` literal em `.csproj` de família:** o `-p:` do workflow não sobrescreve, o pacote sai com a versão antiga e o `--skip-duplicate` descarta em silêncio. Use `$(Lumen<Família>Version)`.
 - **Patch de um único pacote:** não use tag de família (republica a família toda). Use `publish-migrations.yml`.
 - `api.github.com` está bloqueada no ambiente local: PR e Release pelo navegador.

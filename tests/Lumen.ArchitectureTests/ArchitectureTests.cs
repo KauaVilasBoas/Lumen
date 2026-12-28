@@ -32,6 +32,9 @@ public sealed class ArchitectureTests
     private static readonly System.Reflection.Assembly AuthorizationBackofficeAssembly =
         typeof(Lumen.Authorization.Backoffice.LumenBackofficeServiceCollectionExtensions).Assembly;
 
+    private static readonly System.Reflection.Assembly McpAssembly =
+        typeof(Lumen.Mcp.LumenMcpOptions).Assembly;
+
     private const string SharedKernelNamespace      = "Lumen.SharedKernel";
     private const string ModularityNamespace        = "Lumen.Modularity";
     private const string IdentityModuleNamespace    = "Lumen.Modules.Identity";
@@ -221,6 +224,22 @@ public sealed class ArchitectureTests
 
         result.IsSuccessful.Should().BeTrue(
             because: "Lumen.Authorization.Backoffice must not depend on business modules or SharedKernel. " +
+                     $"Failing types: {FailingTypes(result)}");
+    }
+
+    [Fact]
+    public void Mcp_MustNotDependOnIdentityOrAuditModules()
+    {
+        var result = Types.InAssembly(McpAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                IdentityModuleNamespace,
+                AuditModuleNamespace,
+                SharedKernelNamespace)
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue(
+            because: "Lumen.Mcp must not depend on business modules or SharedKernel. " +
                      $"Failing types: {FailingTypes(result)}");
     }
 

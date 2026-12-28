@@ -16,6 +16,7 @@ Fronteiras de dependência verificadas com NetArchTest.Rules. Cada regra tem um 
 | 10 | Authorization não depende de ASP.NET Core | Tipo em `Lumen.Authorization` importa `Microsoft.AspNetCore.*` ou `Lumen.Authorization.AspNetCore` |
 | 11 | Authorization.AspNetCore não depende de módulos de negócio | Tipo em `Lumen.Authorization.AspNetCore` importa `Lumen.Modules.*` ou `Lumen.SharedKernel` |
 | 12 | Authorization.Backoffice não depende de módulos de negócio | Tipo em `Lumen.Authorization.Backoffice` importa `Lumen.Modules.*` ou `Lumen.SharedKernel` |
+| 13 | Mcp não depende de módulos de negócio | Tipo em `Lumen.Mcp` importa `Lumen.Modules.*` ou `Lumen.SharedKernel` |
 
 - **Violação: corrija a dependência, não o teste.**
 - Regra nova de fronteira: adicione o teste aqui e a linha nesta tabela no mesmo commit.
