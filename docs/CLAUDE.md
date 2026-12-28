@@ -5,7 +5,8 @@
 | `adr/NNNN-titulo-em-kebab.md` | Architecture Decision Records, numeração sequencial de 4 dígitos |
 | `spec/NNNN-titulo.md` | Especificações de contrato (ex.: SPEC-0001, Authorization 3.0) |
 | `releases/release-<família>-<versão>.md` | Notas de release por família |
-| `nuget-readme.md`, `identity-nuget-readme.md` | READMEs embutidos nos pacotes NuGet; o consumidor lê no nuget.org |
+| `lumen-mcp.md` | Brief vivo do `Lumen.Mcp`: decisões, roadmap, riscos |
+| `nuget-readme.md`, `identity-nuget-readme.md`, `mcp-nuget-readme.md` | READMEs embutidos nos pacotes NuGet; o consumidor lê no nuget.org |
 | `authz.md`, `authz-library.md`, `configuration.md`, `security.md` | Guias |
 
 ## Regras

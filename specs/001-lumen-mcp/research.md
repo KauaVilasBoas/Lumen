@@ -51,7 +51,7 @@ Fontes: código-fonte do SDK `modelcontextprotocol/csharp-sdk` na tag `v2.4.1`, 
 
 - **Decision**: `LumenMcpVersion` em `Directory.Build.props`, valor inicial `0.1.0-preview.1`; workflow `publish-mcp.yml` com tag `mcp-v*`.
 - **Rationale**: o SDK MCP teve duas majors em 2026; linha própria em `0.x` permite acompanhar quebras sem gastar MAJOR da família Authorization.
-- **Pendência operacional**: criar a política de Trusted Publishing para `publish-mcp.yml` no nuget.org antes da primeira tag.
+- **Publicação**: política de Trusted Publishing criada para `publish-mcp.yml`, restrita ao pacote `Lumen.Mcp`; `0.1.0-preview.1` publicada em 2026-12-27 pela tag `mcp-v0.1.0-preview.1`.
 
 ## R9. Compatibilidade com o consumidor .NET 10 (Normetry)
 
