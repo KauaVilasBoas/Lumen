@@ -46,6 +46,12 @@ public IActionResult Index() { ... }
 public IActionResult Delete(Guid id) { ... }
 ```
 
+## Protecting MCP tools
+
+Building an MCP server for AI agents? [`Lumen.Mcp`](https://www.nuget.org/packages/Lumen.Mcp)
+applies the same `[RequirePermission]` to MCP tools, prompts and resources, hides what the
+caller may not use, and publishes an audit event for every tool call.
+
 ## Repository & documentation
 
 - Source: <https://github.com/KauaVilasBoas/Lumen>

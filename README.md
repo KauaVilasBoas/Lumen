@@ -1,7 +1,7 @@
 <h1 align="center">Lumen</h1>
 
 <p align="center">
-  <i>Plug-in <b>authorization & identity libraries</b> for ASP.NET Core (.NET 8): permission-based access control with a mountable admin backoffice, a consumer-owned permission catalog, and SQL Server / PostgreSQL support.</i>
+  <i>Plug-in <b>authorization & identity libraries</b> for ASP.NET Core (.NET 8): permission-based access control for APIs and <b>MCP servers</b>, with a mountable admin backoffice, a consumer-owned permission catalog, and SQL Server / PostgreSQL support.</i>
 </p>
 
 <p align="center">
@@ -13,6 +13,9 @@
   </a>
   <a href="https://www.nuget.org/packages/Lumen.Identity">
     <img src="https://img.shields.io/nuget/v/Lumen.Identity?logo=nuget&label=Lumen.Identity&color=004880" alt="Lumen.Identity on NuGet"/>
+  </a>
+  <a href="https://www.nuget.org/packages/Lumen.Mcp">
+    <img src="https://img.shields.io/nuget/vpre/Lumen.Mcp?logo=nuget&label=Lumen.Mcp&color=004880" alt="Lumen.Mcp on NuGet"/>
   </a>
   <a href="https://www.nuget.org/profiles/kauavilasboas">
     <img src="https://img.shields.io/nuget/dt/Lumen.Authorization?logo=nuget&label=downloads&color=43B581" alt="NuGet downloads"/>
@@ -31,13 +34,16 @@ roles, an `[Authorize]` policy per endpoint, and a half-finished admin screen to
 **Lumen packages that as a library:** decorate an action with `[RequirePermission]`, mount an
 admin console at `/lumen`, and keep full ownership of your permission catalog.
 
-Two package families, published on [NuGet](https://www.nuget.org/profiles/kauavilasboas):
+Three package families, published on [NuGet](https://www.nuget.org/profiles/kauavilasboas):
 
 - **`Lumen.Authorization`** *(flagship)*: permission-based authorization (profiles, permissions,
   groups, user↔profile assignments, enforcement, caching, and a mountable backoffice UI).
 - **`Lumen.Identity`** *(companion)*: authentication (registration, login, JWT +
   refresh-token rotation, email confirmation, password reset), pre-wired to plug into
   Authorization.
+- **`Lumen.Mcp`** *(preview)*: the same permissions applied to
+  [MCP](https://modelcontextprotocol.io) servers, so an AI agent only sees and calls the
+  tools its user is allowed to, with an audit event for every call.
 
 ### Four inviolable principles (v3.0)
 
@@ -135,6 +141,7 @@ and user↔profile assignments), gated by its own `LumenBackofficePermissions.*`
 | [`Lumen.Authorization.Contracts`](https://www.nuget.org/packages/Lumen.Authorization.Contracts) | Public interfaces (`IUserPermissionService`, `IUserIdAccessor`) and events |
 | [`Lumen.Authorization.Migrations`](https://www.nuget.org/packages/Lumen.Authorization.Migrations) | SQL Server migrations + `SeedLumenPermission*` helpers |
 | [`Lumen.Authorization.Migrations.PostgreSQL`](https://www.nuget.org/packages/Lumen.Authorization.Migrations.PostgreSQL) | PostgreSQL migrations (snake_case) + seed helpers |
+| [`Lumen.Mcp`](https://www.nuget.org/packages/Lumen.Mcp) *(preview)* | `AddLumenMcp()`: `[RequirePermission]` and `[RequireScope]` on MCP tools, prompts and resources, tool-call audit event, fail-closed startup check |
 | [`Lumen.Identity`](https://www.nuget.org/packages/Lumen.Identity) | AuthN core: user domain, JWT/BCrypt/MailKit, bridges into Authorization |
 | [`Lumen.Identity.AspNetCore`](https://www.nuget.org/packages/Lumen.Identity.AspNetCore) | `AddLumenIdentity()` + minimal-API endpoints (`MapLumenIdentityEndpoints()`) |
 | [`Lumen.Identity.Migrations`](https://www.nuget.org/packages/Lumen.Identity.Migrations) / [`.PostgreSQL`](https://www.nuget.org/packages/Lumen.Identity.Migrations.PostgreSQL) | `identity` schema migrations per provider |
@@ -147,7 +154,10 @@ flowchart LR
         EP["Endpoints<br/><sub>[RequirePermission]</sub>"]
         SEED["Your EF migration<br/><sub>SeedLumenPermission*</sub>"]
         BO["/lumen<br/><sub>mounted backoffice</sub>"]
+        TOOLS["MCP tools<br/><sub>[RequirePermission] · [RequireScope]</sub>"]
     end
+
+    MCP["📦 Lumen.Mcp<br/><sub>convention codes · audit (optional)</sub>"]
 
     subgraph LIB["📦 Lumen.Authorization"]
         ENF["AspNetCore<br/><sub>policy provider · enforcement</sub>"]
@@ -160,6 +170,7 @@ flowchart LR
     CACHE[("Redis /<br/>MemoryCache")]
 
     EP --> ENF --> CORE
+    TOOLS --> MCP --> ENF
     BO --> CORE
     CORE --> DB
     CORE --> CACHE
@@ -170,6 +181,50 @@ flowchart LR
 
 The library owns the `Lumen` schema and the enforcement pipeline; **you** own the catalog,
 the identity provider and every enforcement point.
+
+---
+
+## Lumen.Mcp (MCP servers)
+
+An MCP server exposes tools to AI agents. `Lumen.Mcp` puts those tools behind the same
+database-backed permissions as your endpoints, on top of the official
+[MCP C# SDK](https://www.nuget.org/packages/ModelContextProtocol.AspNetCore):
+
+```csharp
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .AddLumenMcp()
+    .WithTools<InventoryTools>();
+
+[McpServerToolType]
+public sealed class InventoryTools
+{
+    [McpServerTool(Name = "list_stock"), RequirePermission("Inventory.View")]
+    public string ListStock() => "...";
+
+    [McpServerTool(Name = "delete_stock")]
+    [RequirePermission("Inventory.Manage"), RequireScope("inventory:write")]
+    public string DeleteStock(string sku) => "...";
+
+    [McpServerTool(Name = "ping"), RequirePermission]   // requires Mcp.Tools.ping
+    public string Ping() => "pong";
+}
+```
+
+- **Hidden, not just refused:** a caller without the permission does not get the tool in
+  `tools/list`, so the model never learns it exists; a direct call is refused.
+- **Permission and scope:** `[RequireScope]` checks what the agent's token may ask for,
+  `[RequirePermission]` checks what the user may do. Declared together, both are required.
+- **Audit:** every `tools/call` publishes a `McpToolCallAuditedEvent` (`Allowed`, `Denied`
+  or `Failed`) with a hash of the arguments, never the arguments themselves unless you opt in.
+- **Managed in the same place:** a tool permission is one more code in the catalog. Profiles
+  and assignments are edited in the `/lumen` backoffice and take effect on the next call, with
+  no redeploy.
+- **Fail closed, on request:** one option makes the app refuse to start when a tool has no
+  access decision.
+
+Targets .NET 8 and .NET 10. It is a `0.x` preview: see the
+[package README](docs/mcp-nuget-readme.md) for options and current limits.
 
 ---
 
@@ -220,6 +275,7 @@ Full history in [ADRs](docs/adr/) and [SPEC-0001](docs/spec/0001-lumen-authoriza
   <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis"/>
   <img src="https://img.shields.io/badge/MediatR-CQRS-FF6F61" alt="MediatR"/>
   <img src="https://img.shields.io/badge/FluentValidation-11-2980B9" alt="FluentValidation"/>
+  <img src="https://img.shields.io/badge/MCP-C%23%20SDK-1F6FEB" alt="Model Context Protocol"/>
   <img src="https://img.shields.io/badge/JWT-Bearer-000000?logo=jsonwebtokens&logoColor=white" alt="JWT"/>
   <img src="https://img.shields.io/badge/xUnit%20·%20NSubstitute%20·%20Testcontainers-tests-5FA04E" alt="Tests"/>
   <img src="https://img.shields.io/badge/NetArchTest-boundaries-8B5CF6" alt="NetArchTest"/>
@@ -233,7 +289,7 @@ Full history in [ADRs](docs/adr/) and [SPEC-0001](docs/spec/0001-lumen-authoriza
 This repository is run like a production codebase:
 
 - **[SemVer](https://semver.org/) per package family:** independent release lines tagged
-  `authorization-v*` / `identity-v*`, each with GitHub Releases and a
+  `authorization-v*` / `identity-v*` / `mcp-v*`, each with GitHub Releases and a
   [Keep a Changelog](https://keepachangelog.com/) [CHANGELOG](CHANGELOG.md) including full
   **2.x → 3.0 migration guides**.
 - **NuGet Trusted Publishing (OIDC):** packages are published by tag-triggered GitHub Actions
@@ -242,7 +298,11 @@ This repository is run like a production codebase:
   feature branches and PRs; `main` only moves by merge.
 - **ADRs + SPEC:** every significant decision is recorded in [docs/adr/](docs/adr/); the 3.0
   contract lives in [docs/spec/](docs/spec/).
-- **CI on every push:** full build with `TreatWarningsAsErrors`, unit + architecture suites.
+- **Spec-driven features:** new work goes through [Spec Kit](https://github.com/github/spec-kit)
+  (spec → plan → tasks → TDD); `Lumen.Mcp` is in [specs/001-lumen-mcp/](specs/001-lumen-mcp/),
+  with a test-evidence report mapped to its acceptance criteria.
+- **CI on every push:** full build with `TreatWarningsAsErrors`, unit + architecture suites,
+  and the `Lumen.Mcp` suite on .NET 8 and .NET 10 against SQL Server and PostgreSQL containers.
 
 ---
 
@@ -255,6 +315,8 @@ This repository is run like a production codebase:
 | [ADR-0005](docs/adr/0005-multi-provider-database-support.md) | Multi-provider database support (SQL Server + PostgreSQL) |
 | [ADR-0006](docs/adr/0006-authz-tenant-scoped-permissions.md) | Tenant-scoped permissions for multi-tenant consumers |
 | [ADR-0007](docs/adr/0007-authz-3.0-generic-library.md) | 3.0: removing the auto-catalog machine, the four zero-principles |
+| [Lumen.Mcp README](docs/mcp-nuget-readme.md) | Registering, protecting tools, the audit event, options and preview limits |
+| [Lumen.Mcp spec](specs/001-lumen-mcp/spec.md) | User stories, acceptance scenarios and requirements; design decisions in [research.md](specs/001-lumen-mcp/research.md) |
 | [CHANGELOG](CHANGELOG.md) | Release history per family, including breaking-change migration guides |
 
 ---
@@ -269,12 +331,14 @@ This repository is run like a production codebase:
 | Generic 3.0: zero auto-population / enforcement / identity coupling | ✅ Shipped |
 | Mountable backoffice RCL + `LumenBackofficePermissions` | ✅ Shipped |
 | `Lumen.Identity` 1.0, companion AuthN library | ✅ Shipped |
+| `Lumen.Mcp` 0.1 preview: permissions, scopes and audit for MCP servers | ✅ Shipped (preview) |
+| `Lumen.Mcp`: HTTP 403 `insufficient_scope` challenge, non-`Guid` subjects for agent tokens, audit-only (shadow) mode | Planned |
 | First-class minimal-API enforcement (`RequirePermission` endpoint filters) | Planned |
 | MySQL / SQLite migration packages (same pattern as PostgreSQL) | Planned |
 | ASP.NET Core Identity adapter (`IUserDirectory` / `IAuthorizationUserSource` bridge) | Planned |
 | Audit-trail package (who changed which permission, when) | Planned |
 | Backoffice localization (en / pt-BR) | Planned |
-| .NET 10 target on GA | Planned |
+| .NET 10 target for the Authorization and Identity families (`Lumen.Mcp` already targets it) | Planned |
 
 ---
 
