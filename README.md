@@ -71,18 +71,34 @@ dotnet add package Lumen.Authorization.Backoffice   # optional: mountable admin 
 hosted service that creates/updates the `Lumen` schema on boot:
 
 ```csharp
+using Lumen.Authorization.AspNetCore;
+using Lumen.Modularity;
+
 builder.Services.AddLumenAuthorization(connectionString, options =>
 {
-    options.Provider = DatabaseProvider.PostgreSQL;      // default: SqlServer
-    options.RedisConnectionString = redisConnection;     // optional — falls back to MemoryCache
+    options.RedisConnectionString = redisConnection;     // optional, falls back to MemoryCache
     options.UserIdClaimType = "sub";                     // default: ClaimTypes.NameIdentifier
 });
+
+builder.Services.AddEventBus(                            // required: cache invalidation runs on it
+    typeof(Lumen.Authorization.LumenAuthorizationOptions).Assembly,
+    typeof(Program).Assembly);
 
 builder.Services.AddLumenBackoffice();                   // optional admin console
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapLumenBackoffice("/lumen");
+```
+
+Import `Lumen.Authorization.AspNetCore` and not `Lumen.Authorization`: both declare
+`AddLumenAuthorization`, and importing the two fails with `CS0121`. For PostgreSQL, add the
+`Lumen.Authorization.Migrations.PostgreSQL` package and:
+
+```csharp
+options.Provider = Lumen.Authorization.DatabaseProvider.PostgreSQL;      // default: SqlServer
+// ...
+builder.Services.AddLumenAuthorizationPostgresMigrations();
 ```
 
 **2. Protect endpoints:** nothing is blocked unless you say so:
@@ -317,6 +333,7 @@ This repository is run like a production codebase:
 | [ADR-0007](docs/adr/0007-authz-3.0-generic-library.md) | 3.0: removing the auto-catalog machine, the four zero-principles |
 | [Lumen.Mcp README](docs/mcp-nuget-readme.md) | Registering, protecting tools, the audit event, options and preview limits |
 | [Lumen.Mcp spec](specs/001-lumen-mcp/spec.md) | User stories, acceptance scenarios and requirements; design decisions in [research.md](specs/001-lumen-mcp/research.md) |
+| [Consumer guide](docs/authz-library.md) | Wiring, options, PostgreSQL, catalog seeding, backoffice gating, tenants (pt-BR) |
 | [CHANGELOG](CHANGELOG.md) | Release history per family, including breaking-change migration guides |
 
 ---
